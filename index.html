@@ -155,6 +155,10 @@
     <div class="muted" id="p-range" style="margin:6px 4px"></div>
     <div class="kpis" id="p-kpis"></div>
     <div class="card" id="p-grps"></div>
+    <h2>Cuentas</h2>
+    <div class="card" id="p-ctas"></div>
+    <h2>Diferencias con el banco</h2>
+    <div class="card" id="p-dif"></div>
     <h2>Por categoría</h2>
     <div class="card" id="p-cats"></div>
     <h2>Pasar al Excel</h2>
@@ -248,7 +252,7 @@ const TRANSF = "Transferencia";
 
 /* ===================== DATOS ===================== */
 function defaults() {
-  return { v: 3, periodos: [], movs: [], reportIds: {}, lastBackup: null, lastCuenta: CUENTAS[0].id, lastNominaCuenta: CUENTAS[0].id, extraCats: [] };
+  return { v: 4, periodos: [], movs: [], anclas: [], reportIds: {}, lastBackup: null, lastCuenta: CUENTAS[0].id, lastNominaCuenta: CUENTAS[0].id, extraCats: [] };
 }
 function load() {
   try {
@@ -284,6 +288,15 @@ function parseAmount(s) {
   const x = parseFloat(s);
   return isFinite(x) && x > 0 ? Math.round(x * 100) : 0;
 }
+// Saldo de una cuenta: admite 0 y negativos. Devuelve null si está vacío o no es un número.
+function parseSaldo(s) {
+  s = String(s || "").trim().replace(/\s|€/g, "").replace(/^−/, "-");
+  if (!s) return null;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");
+  const x = parseFloat(s);
+  return isFinite(x) ? Math.round(x * 100) : null;
+}
+function eurS(c) { return (c < 0 ? "−" : "") + eur(Math.abs(c)); }
 function allCats() { return CATS.concat((S.extraCats || []).filter((x) => !CATS.some((c) => c.c === x.c))); }
 function groupOf(cat) { const f = allCats().find((x) => x.c === cat); return f ? f.g : "?"; }
 function iconOf(cat) { return ICON[cat] || GICON[groupOf(cat)] || "•"; }
@@ -328,6 +341,62 @@ function totals(ms) { const t = {}; GROUPS.forEach((g) => (t[g] = sum(ms, (m) =>
 function periodOptions(sel, cur) {
   return sortedPeriods().reverse().map((p) => "<option value='" + esc(p.nombre) + "'" + (p.nombre === sel ? " selected" : "") + ">" + esc(p.nombre) +
     (cur && cur.nombre === p.nombre ? " (en curso)" : "") + "</option>").join("");
+}
+
+/* ===================== SALDOS DE CUENTAS ===================== */
+// Un "ancla" es el saldo REAL que lees en el banco en un momento dado (fecha + hora en que lo apuntas).
+//  - tipo "base": punto de partida de la cuenta (se pone al cobrar la nómina): reinicia la cuenta cada periodo.
+//  - tipo "control": solo compara banco y app a mitad de periodo; no reinicia nada.
+// Un movimiento cuenta DESPUÉS de un ancla si su fecha es posterior, o si es del mismo día y lo apuntaste más tarde.
+function cmpAncla(a, b) { return a.fecha.localeCompare(b.fecha) || a.ts - b.ts; }
+function anclasDe(cta) { return (S.anclas || []).filter((a) => a.cuenta === cta).sort(cmpAncla); }
+function despues(m, a) { return m.fecha > a.fecha || (m.fecha === a.fecha && (m.ts || 0) > a.ts); }
+function efecto(m, cta) {
+  if (m.cat === TRANSF) return (m.destino === cta ? m.imp : 0) - (m.cuenta === cta ? m.imp : 0);
+  if (m.cuenta !== cta) return 0;
+  return groupOf(m.cat) === "Ingresos" ? m.imp : -m.imp;
+}
+function saldoApp(base, hasta) {
+  return base.saldo + S.movs.reduce((t, m) => t + (despues(m, base) && (!hasta || !despues(m, hasta)) ? efecto(m, base.cuenta) : 0), 0);
+}
+function perName(fecha) { const p = periodOf(fecha); return p ? p.nombre : ""; }
+// Cómo está una cuenta en un periodo: saldo de partida, entradas/salidas, saldo según la app y diferencias.
+function resumenCuenta(p, cta) {
+  const all = anclasDe(cta), bases = all.filter((a) => a.tipo === "base");
+  let start = bases.find((a) => perName(a.fecha) === p.nombre);
+  const propio = !!start;
+  if (!start) start = bases.filter((a) => a.fecha < p.inicio).pop();
+  if (!start) return null;
+  const end = bases.find((a) => cmpAncla(a, start) > 0) || null;
+  // Periodo cerrado: se muestra el saldo al terminar su último día (sin la nómina siguiente).
+  const fin = end ? finOf(p) : "";
+  let inn = 0, out = 0;
+  S.movs.forEach((m) => {
+    if (!despues(m, start) || (end && despues(m, end)) || (fin && m.fecha > fin)) return;
+    const e = efecto(m, cta); if (e > 0) inn += e; else out -= e;
+  });
+  const app = start.saldo + inn - out;
+  const controles = all.filter((a) => a.tipo === "control" && cmpAncla(a, start) > 0 && (!end || cmpAncla(a, end) < 0))
+    .map((c) => { const v = saldoApp(start, c); return { a: c, app: v, dif: c.saldo - v }; });
+  const r = { start, end, fin, propio, inn, out, app, controles };
+  r.realFin = end ? (fin ? saldoRealFin(r, p) : end.saldo) : null;
+  r.dif = end ? r.realFin - app : null;
+  return r;
+}
+// Saldo real al terminar el último día del periodo (para la columna de Cierres del Excel):
+// el del banco al cobrar la siguiente nómina, quitando lo que ya entró/salió desde el inicio del periodo siguiente.
+function saldoRealFin(r, p) {
+  if (!r.end) return null;
+  const fin = finOf(p); if (!fin) return null;
+  return r.end.saldo - S.movs.reduce((t, m) => t + (m.fecha > fin && !despues(m, r.end) ? efecto(m, r.end.cuenta) : 0), 0);
+}
+function difTxt(d) {
+  if (d === 0) return "<span style='color:var(--ok)'>✔ cuadra</span>";
+  return "<b style='color:var(--danger)'>" + (d > 0 ? "+" : "−") + eur(Math.abs(d)) + "</b>";
+}
+function difExplica(d) {
+  return d > 0 ? "En el banco hay más de lo que dice la app: falta apuntar un ingreso o sobra algún gasto."
+    : "En el banco hay menos de lo que dice la app: falta apuntar algún gasto o sobra un ingreso.";
 }
 
 /* ===================== NAVEGACIÓN ===================== */
@@ -495,7 +564,11 @@ function renderQuickSummary() {
   $("a-sum").innerHTML = "<button class='card sum' id='a-sum-b'><div class='top'><span class='muted'>Gastado en " + esc(cur.nombre) + "</span>" +
     "<span class='muted'>" + (left !== null ? (left === 1 ? "último día" : "quedan " + left + " días") : "") + "</span></div>" +
     "<div class='top'><b>" + eur(gasto) + "</b><span class='muted'>" + (t["Ingresos"] ? "de " + eur0(t["Ingresos"]) + " ingresados" : "aún sin ingresos") + "</span></div>" +
-    "<div class='gb'>" + mini("Necesarios", "Necesarios") + mini("Ocio y disfrute", "Ocio") + mini("Inversión", "Inversión") + "</div></button>";
+    "<div class='gb'>" + mini("Necesarios", "Necesarios") + mini("Ocio y disfrute", "Ocio") + mini("Inversión", "Inversión") + "</div>" +
+    (() => {
+      const cs = CUENTAS.map((c) => { const r = resumenCuenta(cur, c.id); return r ? esc(c.corto) + " <b>" + eurS(r.app) + "</b>" : null; }).filter(Boolean);
+      return cs.length ? "<div class='muted' style='margin-top:10px'>Según la app: " + cs.join(" · ") + "</div>" : "";
+    })() + "</button>";
   $("a-sum-b").addEventListener("click", () => show("v-per"));
 }
 $("a-save").addEventListener("click", () => {
@@ -593,7 +666,7 @@ let selPer = null;
 $("p-sel").addEventListener("change", () => { selPer = $("p-sel").value; renderPer(); });
 function renderPer() {
   const ps = sortedPeriods();
-  if (!ps.length) { $("p-kpis").innerHTML = ""; $("p-grps").innerHTML = "<div class='empty'>No hay periodos. Créalo en Ajustes con «He cobrado la nómina».</div>"; $("p-cats").innerHTML = ""; return; }
+  if (!ps.length) { $("p-kpis").innerHTML = ""; $("p-grps").innerHTML = "<div class='empty'>No hay periodos. Créalo en Ajustes con «He cobrado la nómina».</div>"; $("p-cats").innerHTML = $("p-ctas").innerHTML = $("p-dif").innerHTML = ""; return; }
   const cur = periodOf(today());
   if (!selPer || !ps.some((p) => p.nombre === selPer)) selPer = (cur || ps[ps.length - 1]).nombre;
   $("p-sel").innerHTML = periodOptions(selPer, cur);
@@ -612,11 +685,73 @@ function renderPer() {
       "<div class='bar'><i style='width:" + Math.min(100, Math.round(use * 100)) + "%;background:" + (over ? "var(--danger)" : GCOL[g]) + "'></i></div>" +
       "<div class='muted' style='margin-top:4px;color:" + (over ? "var(--danger)" : "") + "'>" + sub + "</div></div>";
   }).join("") + (t[TRANSF] ? "<div class='grp muted'>⇄ Transferencias entre cuentas: " + eur(t[TRANSF]) + " (no cuentan como gasto)</div>" : "");
+  renderCtas(p, cur && cur.nombre === p.nombre);
   const outflow = sum(ms, (m) => !["Ingresos", TRANSF].includes(groupOf(m.cat))) || 1;
   const rows = allCats().filter((c) => !["Ingresos", TRANSF].includes(c.g)).map((c) => ({ c, v: sum(ms, (m) => m.cat === c.c) })).filter((r) => r.v > 0).sort((a, b) => b.v - a.v);
   $("p-cats").innerHTML = rows.length ? rows.map((r) => "<div class='line' style='display:block'><div style='display:flex;justify-content:space-between'><span>" + iconOf(r.c.c) + " " + esc(r.c.c) +
     "</span><b>" + eur(r.v) + "</b></div><div class='bar'><i style='width:" + Math.round((r.v / outflow) * 100) + "%;background:" + GCOL[r.c.g] + "'></i></div></div>").join("")
     : "<div class='empty'>Sin gastos en este periodo.</div>";
+}
+
+// Tarjetas «Cuentas» y «Diferencias con el banco» del periodo elegido.
+function renderCtas(p, enCurso) {
+  let html = "", dif = [];
+  CUENTAS.forEach((c) => {
+    const r = resumenCuenta(p, c.id);
+    html += "<div class='grp'><div class='r'><b>" + esc(c.corto) + "</b><b>" + (r ? eurS(r.app) : "—") + "</b></div>";
+    if (!r) {
+      html += "<div class='muted' style='margin-top:4px'>Sin saldo de partida. Indícalo al pulsar «He cobrado la nómina» o con «Comprobar con el banco».</div></div>";
+      return;
+    }
+    html += "<div class='muted' style='margin-top:4px'>" + (r.end ? "Según la app al cierre (" + es(r.fin || r.end.fecha) + ")" : "Saldo según la app") + " · partida " + eurS(r.start.saldo) +
+      " (" + (r.propio ? "" : "desde ") + es(r.start.fecha) + ") · entradas +" + eur(r.inn) + " · salidas −" + eur(r.out) + "</div></div>";
+    r.controles.filter((x) => perName(x.a.fecha) === p.nombre).forEach((x) => dif.push({ c, fecha: x.a.fecha, banco: x.a.saldo, app: x.app, dif: x.dif, id: x.a.id, lbl: "Comprobación" }));
+    if (r.end && perName(r.end.fecha) !== p.nombre) dif.push({ c, fecha: r.fin || r.end.fecha, banco: r.realFin, app: r.app, dif: r.dif, id: null, lbl: "Cierre del periodo" });
+    if (r.propio) dif.push({ c, fecha: r.start.fecha, banco: r.start.saldo, app: null, dif: null, id: r.start.id, lbl: "Saldo de partida" });
+  });
+  if (enCurso) html += "<button class='sec' id='p-check' style='margin-top:12px'>🏦 Comprobar con el banco</button>";
+  $("p-ctas").innerHTML = html;
+  if (enCurso) $("p-check").addEventListener("click", comprobarSheet);
+
+  dif.sort((a, b) => a.fecha.localeCompare(b.fecha));
+  const conDif = dif.filter((d) => d.dif);
+  $("p-dif").innerHTML = (dif.some((d) => d.dif !== null) ? "" : "<div class='muted' style='padding-bottom:6px'>Aún no has comparado con el banco en este periodo. Al cobrar la siguiente nómina, la app compara sola el saldo que pongas con lo apuntado.</div>") +
+    dif.map((d) => "<div class='line' style='display:block'><div style='display:flex;justify-content:space-between;gap:8px'><span><b>" + esc(d.c.corto) + "</b> · " + d.lbl + " · " + es(d.fecha).slice(0, 5) + "</span>" +
+      (d.dif !== null ? difTxt(d.dif) : "") + "</div><div class='muted' style='display:flex;justify-content:space-between;gap:8px;align-items:center'><span>Banco " + eurS(d.banco) +
+      (d.app !== null ? " · app " + eurS(d.app) : "") + "</span>" + (d.id ? "<button class='del' data-anc='" + d.id + "' aria-label='Borrar'>✕</button>" : "") + "</div></div>").join("") +
+    (conDif.length ? "<div class='muted' style='margin-top:8px'>" + difExplica(conDif[conDif.length - 1].dif) + " Revisa los movimientos de esa cuenta; si encuentras lo que falta y lo apuntas, la diferencia se recalcula sola.</div>" : "");
+  $("p-dif").querySelectorAll("button[data-anc]").forEach((b) => b.addEventListener("click", () => {
+    const a = (S.anclas || []).find((x) => x.id === b.dataset.anc); if (!a) return;
+    if (!confirm("¿Borrar este saldo del banco (" + corto(a.cuenta) + ", " + es(a.fecha) + ", " + eurS(a.saldo) + ")?" + (a.tipo === "base" ? "\nEs el punto de partida de la cuenta en este periodo." : ""))) return;
+    S.anclas = S.anclas.filter((x) => x !== a); save(); render(); toast("Borrado");
+  }));
+}
+// Apuntar el saldo real que ves ahora en el banco y compararlo con la app.
+function comprobarSheet() {
+  const cur = periodOf(today()); if (!cur) return;
+  openSheet("Comprobar con el banco",
+    "<div class='muted'>Abre la app del banco y escribe el saldo que ves <b>ahora mismo</b> (deja en blanco la cuenta que no quieras comprobar). " +
+    "Antes, apunta aquí todo lo que ya aparezca en el banco.</div>" +
+    CUENTAS.map((c) => { const r = resumenCuenta(cur, c.id);
+      return "<label>Saldo en " + esc(c.corto) + (r ? " <span style='float:right'>app: " + eurS(r.app) + "</span>" : " (aún sin saldo de partida)") + "</label>" +
+        "<input data-cta='" + esc(c.id) + "' inputmode='decimal' placeholder='0,00'>"; }).join("") +
+    "<button class='big' id='k-ok'>Comparar</button><button class='sec' id='k-x'>Cancelar</button>");
+  $("k-x").onclick = closeSheet;
+  $("k-ok").onclick = () => {
+    const ts = Date.now(), res = [];
+    let n = 0;
+    document.querySelectorAll("#v-sheet input[data-cta]").forEach((inp) => {
+      const v = parseSaldo(inp.value); if (v === null) return;
+      const cta = inp.dataset.cta, r = resumenCuenta(cur, cta);
+      // Sin saldo de partida en este periodo: este saldo pasa a serlo (reinicia la cuenta).
+      const tipo = r && r.propio ? "control" : "base";
+      const a = { id: uid(), cuenta: cta, fecha: today(), ts, saldo: v, tipo };
+      S.anclas = (S.anclas || []).concat([a]); n++;
+      res.push(corto(cta) + ": " + (tipo === "base" ? "punto de partida guardado" : (v - saldoApp(r.start, a) === 0 ? "cuadra ✔" : "diferencia " + eurS(v - saldoApp(r.start, a)))));
+    });
+    if (!n) return alert("Escribe al menos un saldo.");
+    save(); selPer = cur.nombre; show("v-per"); toast(res.join(" · "));
+  };
 }
 
 /* ===================== INFORME ===================== */
@@ -643,6 +778,14 @@ function buildReport(p) {
   allCats().forEach((c) => { const v = sum(ms, (m) => m.cat === c.c); if (v) L.push(c.c + ";" + num(v)); });
   const nuevas = (S.extraCats || []).filter((x) => ms.some((m) => m.cat === x.c));
   if (nuevas.length) { L.push("#CATEGORIAS-NUEVAS"); nuevas.forEach((x) => L.push(x.c + ";" + x.g)); }
+  const sal = CUENTAS.map((c) => ({ c, r: resumenCuenta(p, c.id) })).filter((x) => x.r);
+  if (sal.length) {
+    L.push("#SALDOS");
+    L.push("cuenta;saldo_partida;fecha_partida;saldo_app;saldo_real_fin;diferencia");
+    sal.forEach(({ c, r }) => { const rf = r.realFin;
+      L.push(c.id + ";" + (r.start.saldo / 100).toFixed(2).replace(".", ",") + ";" + es(r.start.fecha) + ";" + (r.app / 100).toFixed(2).replace(".", ",") + ";" +
+        (rf === null ? "" : (rf / 100).toFixed(2).replace(".", ",")) + ";" + (r.dif === null ? "" : (r.dif / 100).toFixed(2).replace(".", ","))); });
+  }
   L.push("#MOVIMIENTOS");
   L.push("fecha;grupo;categoria;importe;cuenta;cuenta_destino;nota");
   ms.forEach((m) => L.push(es(m.fecha) + ";" + groupOf(m.cat) + ";" + m.cat + ";" + num(m.imp) + ";" + (m.cuenta || "") + ";" +
@@ -716,7 +859,7 @@ function renderAj() {
   const pers = navigator.storage && navigator.storage.persisted ? "comprobando…" : "no disponible";
   $("j-state").innerHTML = S.movs.length + " movimientos guardados · " + S.periodos.length + " periodos<br>" +
     "Modo app (pantalla de inicio): " + (isStandalone() ? "sí ✓" : "<b style='color:var(--danger)'>no — ábrela desde el icono de la pantalla de inicio</b>") +
-    "<br>Almacenamiento persistente: <span id='j-pers-st'>" + pers + "</span><br>Versión de la app: 5";
+    "<br>Almacenamiento persistente: <span id='j-pers-st'>" + pers + "</span><br>Versión de la app: 6";
   if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then((ok) => { const el = $("j-pers-st"); if (el) el.textContent = ok ? "sí ✓" : "no garantizado"; });
 }
 function isStandalone() { return window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches; }
@@ -733,7 +876,11 @@ function nominaSheet(fecha, withSalary) {
     "<label>Nombre del nuevo periodo</label><input id='n-nombre' value='" + esc(suggestName(fecha)) + "'>" +
     (withSalary ? "<label>Importe de la nómina (opcional, se apunta como ingreso)</label><input id='n-imp' inputmode='decimal' placeholder='0,00'>" +
       "<label>Cuenta donde la cobras</label><select id='n-cta'>" + CUENTAS.map((c) => "<option value='" + esc(c.id) + "'" +
-      (c.id === (S.lastNominaCuenta || CUENTAS[0].id) ? " selected" : "") + ">" + esc(c.corto) + "</option>").join("") + "</select>" : "") +
+      (c.id === (S.lastNominaCuenta || CUENTAS[0].id) ? " selected" : "") + ">" + esc(c.corto) + "</option>").join("") + "</select>" +
+      "<h3 style='margin-top:22px'>Saldo real de las cuentas</h3>" +
+      "<div class='muted'>Escribe lo que ves ahora en la app de cada banco, <b>con la nómina ya dentro</b>. Será el punto de partida del nuevo periodo, " +
+      "y la app lo compara con lo que tenías apuntado para avisarte si se te olvidó algo.</div>" +
+      CUENTAS.map((c) => "<label>Saldo ahora en " + esc(c.corto) + "</label><input data-sal='" + esc(c.id) + "' inputmode='decimal' placeholder='0,00 (opcional)'>").join("") : "") +
     "<button class='big' id='n-ok'>Crear periodo</button><button class='sec' id='n-x'>Cancelar</button>");
   $("n-fecha").addEventListener("change", () => { $("n-nombre").value = suggestName($("n-fecha").value || today()); });
   $("n-x").onclick = closeSheet;
@@ -743,15 +890,30 @@ function nominaSheet(fecha, withSalary) {
     if (S.periodos.some((x) => x.nombre === n)) return alert("Ya existe un periodo llamado " + n + ".");
     if (S.periodos.some((x) => x.inicio === f)) return alert("Ya hay un periodo que empieza ese día.");
     const prev = periodOf(addDays(f, -1));
+    const sal = [];
+    document.querySelectorAll("#v-sheet input[data-sal]").forEach((inp) => {
+      const raw = inp.value.trim(); if (!raw) return;
+      const v = parseSaldo(raw); if (v === null) sal.bad = true; else sal.push({ cta: inp.dataset.sal, v });
+    });
+    if (sal.bad) return alert("Algún saldo no es un número válido.");
+    // Misma hora para la nómina y los saldos: así la nómina cuenta como «ya incluida» en el saldo que has escrito.
+    const ts = Date.now();
     S.periodos.push({ nombre: n, inicio: f });
     if (withSalary) {
       const imp = $("n-imp") ? parseAmount($("n-imp").value) : 0;
       if (imp > 0) {
         const cta = $("n-cta").value; S.lastNominaCuenta = cta;
-        S.movs.push({ id: uid(), fecha: f, cat: "Nómina", imp, cuenta: cta, destino: "", nota: "", ts: Date.now() });
+        S.movs.push({ id: uid(), fecha: f, cat: "Nómina", imp, cuenta: cta, destino: "", nota: "", ts });
       }
+      const fa = f > today() ? f : today();
+      sal.forEach((x) => { S.anclas = (S.anclas || []).concat([{ id: uid(), cuenta: x.cta, fecha: fa, ts, saldo: x.v, tipo: "base" }]); });
     }
-    save(); closeSheet(); toast("Periodo " + n + " creado");
+    save(); closeSheet();
+    // Diferencias del periodo que se cierra (saldo del banco frente a lo apuntado).
+    const avisos = prev ? sal.map((x) => { const r = resumenCuenta(prev, x.cta); return r && r.dif ? corto(x.cta) + " " + eurS(r.dif) : null; }).filter(Boolean) : [];
+    if (avisos.length) alert("Al comparar con el banco, en " + prev.nombre + " hay diferencias:\n" + avisos.join("\n") +
+      "\n\nLas tienes en Periodo › " + prev.nombre + " › Diferencias con el banco.");
+    toast("Periodo " + n + " creado");
     if (withSalary && prev && prev.nombre !== n) {
       if (confirm("¿Ir al informe de " + prev.nombre + " para pasarlo al Excel?")) { selPer = prev.nombre; show("v-per"); toast("Pulsa «Exportar al Excel (CSV)»"); }
     }

@@ -1,6 +1,6 @@
 // Guarda la app en el iPhone para que funcione sin conexión.
 // Si cambias index.html, sube el número de versión para que el iPhone descargue la nueva.
-const CACHE = "gastos-v6";
+const CACHE = "gastos-v7";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
