@@ -13,74 +13,115 @@
 <title>Gastos</title>
 <style>
   :root {
-    --bg: #f2f2f7; --card: #ffffff; --text: #1c1c1e; --muted: #6e6e73; --line: #e5e5ea;
+    --bg: #f2f2f7; --card: #ffffff; --text: #1c1c1e; --muted: #6e6e73; --line: #e5e5ea; --soft: #e9e9ee;
     --accent: #1f3864; --danger: #c62828; --ok: #2e7d32;
     --g-ing: #2e7d32; --g-nec: #1565c0; --g-oci: #e07b00; --g-inv: #6a1b9a; --g-tra: #607d8b; --g-cta: #1f3864;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #000; --card: #1c1c1e; --text: #f2f2f7; --muted: #98989f; --line: #2c2c2e; --accent: #8fb3ff; --g-cta: #4a6fb5; }
+    :root { --bg: #000; --card: #1c1c1e; --text: #f2f2f7; --muted: #98989f; --line: #2c2c2e; --soft: #2c2c2e;
+      --accent: #8fb3ff; --g-cta: #4a6fb5; --g-nec: #4a90e2; --g-inv: #a05cc8; --g-ing: #4caf50; }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
     font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif; }
-  header { position: sticky; top: 0; z-index: 5; background: var(--bg);
-    padding: calc(env(safe-area-inset-top) + 10px) 16px 8px; display: flex; justify-content: space-between; align-items: baseline; }
-  header h1 { margin: 0; font-size: 26px; }
-  header .chip { font-size: 13px; color: var(--muted); text-align: right; }
-  main { padding: 0 16px calc(env(safe-area-inset-bottom) + 90px); max-width: 620px; margin: 0 auto; }
-  .card { background: var(--card); border-radius: 14px; padding: 14px; margin: 12px 0; }
+  header { padding: calc(env(safe-area-inset-top) + 12px) 16px 4px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  header h1 { margin: 0; font-size: 30px; letter-spacing: -.02em; }
+  header .chip { font-size: 13px; color: var(--muted); background: var(--card); border-radius: 20px; padding: 5px 11px; white-space: nowrap; }
+  main { padding: 0 16px calc(env(safe-area-inset-bottom) + 96px); max-width: 620px; margin: 0 auto; }
+  main.full { padding-bottom: calc(env(safe-area-inset-bottom) + 30px); }
+  .card { background: var(--card); border-radius: 16px; padding: 14px; margin: 12px 0; }
   .muted { color: var(--muted); font-size: 13px; }
-  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 18px 4px 6px; }
-  h3 { font-size: 13px; margin: 12px 0 6px; color: var(--muted); font-weight: 600; }
-  .amount { display: flex; align-items: center; gap: 8px; }
-  .amount input { flex: 1; font-size: 44px; font-weight: 700; border: 0; background: transparent; color: var(--text); width: 100%; outline: none; }
-  .amount span { font-size: 32px; color: var(--muted); }
-  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-  .cat { border: 2px solid var(--line); background: var(--card); color: var(--text); border-radius: 12px;
-    padding: 12px 6px; font-size: 14px; font-weight: 600; min-height: 54px; }
-  .cat.sel { color: #fff; border-color: transparent; }
-  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .row { display: flex; gap: 8px; margin-top: 10px; }
-  .row > * { flex: 1; }
-  input, select, textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
-    border-radius: 10px; padding: 10px; width: 100%; min-height: 44px; }
-  button.big { width: 100%; border: 0; border-radius: 14px; padding: 16px; font-size: 18px; font-weight: 700;
-    background: var(--accent); color: #fff; margin-top: 12px; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); margin: 22px 4px 6px; font-weight: 600; }
+  h3 { font-size: 12px; margin: 12px 2px 6px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .04em; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 14px 2px 5px; }
+  input, select, textarea { font: inherit; font-size: 16px; color: var(--text); background: var(--card); border: 1px solid var(--line);
+    border-radius: 12px; padding: 11px 12px; width: 100%; min-height: 46px; -webkit-appearance: none; appearance: none; }
+  select { background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%);
+    background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-right: 34px; }
+
+  /* segmentos */
+  .seg { display: flex; background: var(--soft); border-radius: 12px; padding: 3px; gap: 2px; }
+  .seg button { flex: 1; border: 0; background: none; padding: 9px 2px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
+
+  /* importe */
+  .amt { display: flex; align-items: center; gap: 6px; padding: 8px 16px; }
+  .amt input { flex: 1; font-size: 46px; font-weight: 700; border: 0; background: transparent; padding: 4px 0; min-height: 0; letter-spacing: -.02em; }
+  .amt input:focus { outline: none; }
+  .amt span { font-size: 32px; color: var(--muted); font-weight: 600; }
+
+  /* categorías */
+  .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cc { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: 2px solid transparent;
+    background: var(--card); color: var(--text); border-radius: 14px; padding: 9px 4px; min-height: 68px; font-size: 13px; font-weight: 600; line-height: 1.15; text-align: center; }
+  .cc .e { font-size: 22px; line-height: 1; }
+  .cc.on { color: #fff; }
+  .cc.add { border: 2px dashed var(--line); color: var(--muted); background: transparent; }
+  .accts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .ac { border: 2px solid var(--line); background: var(--card); color: var(--text); border-radius: 12px; padding: 11px 6px; font-size: 15px; font-weight: 600; }
+  .ac.on { background: var(--g-cta); border-color: var(--g-cta); color: #fff; }
+  .datebar { display: grid; grid-template-columns: auto auto 1fr; gap: 8px; }
+  .datebar button { border: 2px solid var(--line); background: var(--card); color: var(--text); border-radius: 12px; padding: 0 14px; font-size: 15px; font-weight: 600; }
+  .datebar button.on { border-color: var(--accent); color: var(--accent); }
+
+  button.big { width: 100%; border: 0; border-radius: 14px; padding: 16px; font-size: 18px; font-weight: 700; background: var(--accent); color: #fff; margin-top: 16px; }
   @media (prefers-color-scheme: dark) { button.big { color: #000; } }
   button.big:disabled { opacity: .35; }
-  button.sec { width: 100%; border: 1px solid var(--line); background: var(--card); color: var(--accent);
-    border-radius: 12px; padding: 13px; font-size: 16px; font-weight: 600; margin-top: 8px; }
+  button.sec { width: 100%; border: 1px solid var(--line); background: var(--card); color: var(--accent); border-radius: 14px; padding: 14px; font-size: 16px; font-weight: 600; margin-top: 10px; }
   button.danger { color: var(--danger); }
-  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-  .kpi { background: var(--card); border-radius: 12px; padding: 10px 12px; }
-  .kpi b { display: block; font-size: 19px; }
-  .kpi small { color: var(--muted); }
-  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 3px; }
-  .bar i { display: block; height: 100%; }
+  button.link { border: 0; background: none; color: var(--accent); font-size: 17px; padding: 6px 0; font-weight: 600; }
+
+  /* resumen rápido */
+  .sum { display: block; width: 100%; text-align: left; border: 0; color: var(--text); font: inherit; }
+  .sum .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .sum .top b { font-size: 22px; }
+  .gb { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .gb small { display: block; font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { height: 7px; background: var(--soft); border-radius: 4px; overflow: hidden; margin-top: 4px; }
+  .bar i { display: block; height: 100%; border-radius: 4px; }
+
+  /* movimientos */
+  .day { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); font-weight: 600; margin: 18px 4px 6px; }
+  .list { background: var(--card); border-radius: 16px; overflow: hidden; }
+  .mv { display: flex; align-items: center; gap: 11px; padding: 10px 6px 10px 12px; border-bottom: 1px solid var(--line); }
+  .mv:last-child { border-bottom: 0; }
+  .mv .ic { flex: none; width: 38px; height: 38px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 19px; }
+  .mv .tx { flex: 1; min-width: 0; }
+  .mv .t1 { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mv .t2 { font-size: 13px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mv .am { font-weight: 700; white-space: nowrap; }
+  .mv .del { flex: none; border: 0; background: none; font-size: 18px; padding: 10px 8px; opacity: .55; }
+  .empty { text-align: center; color: var(--muted); padding: 22px 0; font-size: 14px; }
+
+  /* periodo */
+  .kpis { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .kpi { background: var(--card); border-radius: 14px; padding: 10px 12px; }
+  .kpi small { color: var(--muted); font-size: 12px; display: block; }
+  .kpi b { display: block; font-size: 17px; margin-top: 2px; white-space: nowrap; }
+  .grp { padding: 10px 0; border-bottom: 1px solid var(--line); }
+  .grp:last-child { border-bottom: 0; }
+  .grp .r { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .grp .bar { height: 10px; border-radius: 5px; }
   .line { display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); }
   .line:last-child { border-bottom: 0; }
-  .mov { cursor: pointer; }
-  .mov .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 8px; }
-  .banner { background: #fff3cd; color: #5c4400; border-radius: 12px; padding: 12px; margin: 12px 0; font-size: 14px; }
+
+  .banner { background: #fff3cd; color: #5c4400; border-radius: 14px; padding: 12px 14px; margin: 12px 0; font-size: 14px; }
   .banner button { margin-top: 8px; }
   nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--card);
     border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
-  nav.tabs button { flex: 1; border: 0; background: none; padding: 12px 0 10px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  nav.tabs[hidden] { display: none; }
+  nav.tabs button { flex: 1; border: 0; background: none; padding: 9px 0 8px; font-size: 11px; color: var(--muted); font-weight: 600; }
   nav.tabs button.on { color: var(--accent); }
-  nav.tabs .ic { display: block; font-size: 22px; }
-  #toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 80px); transform: translateX(-50%);
-    background: #1c1c1e; color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 14px; opacity: 0;
-    transition: opacity .2s; pointer-events: none; z-index: 20; white-space: nowrap; }
-  #toast.show { opacity: .95; }
-  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 10; display: flex; align-items: flex-end; }
-  .overlay[hidden] { display: none; }
-  .sheet { background: var(--bg); width: 100%; max-height: 92vh; overflow: auto; border-radius: 16px 16px 0 0;
-    padding: 16px 16px calc(env(safe-area-inset-bottom) + 16px); }
-  .sheet h4 { margin: 0 0 8px; font-size: 18px; }
-  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 2px 4px; }
+  nav.tabs .ic { display: block; font-size: 21px; line-height: 1.2; }
+  #snack { position: fixed; left: 12px; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 74px); z-index: 20;
+    background: #1c1c1e; color: #fff; border-radius: 14px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    font-size: 15px; box-shadow: 0 6px 20px rgba(0,0,0,.25); transform: translateY(20px); opacity: 0; transition: all .2s; pointer-events: none; max-width: 596px; margin: 0 auto; }
+  #snack.show { transform: none; opacity: 1; pointer-events: auto; }
+  #snack button { border: 0; background: none; color: #8fb3ff; font-weight: 700; font-size: 15px; padding: 4px 2px; }
   .per { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 6px; align-items: center; margin-bottom: 6px; }
   .per button { border: 0; background: none; color: var(--danger); font-size: 20px; padding: 6px; }
-  .empty { text-align: center; color: var(--muted); padding: 18px 0; font-size: 14px; }
+  .sheet-top { display: flex; align-items: center; justify-content: space-between; margin: 4px 0 8px; }
+  .sheet-top h4 { margin: 0; font-size: 17px; }
 </style>
 </head>
 <body>
@@ -89,23 +130,23 @@
   <div class="chip" id="chip"></div>
 </header>
 
-<main>
+<main id="main">
   <!-- ============ AÑADIR ============ -->
   <section id="v-add">
     <div id="bk-banner"></div>
-    <div class="card">
-      <div class="amount"><input id="a-imp" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div>
-    </div>
-    <div id="a-cats"></div>
-    <div id="a-cta"></div>
-    <div class="row">
-      <div><label for="a-fecha">Fecha</label><input id="a-fecha" type="date"></div>
-    </div>
-    <label for="a-nota">Nota (opcional)</label>
-    <input id="a-nota" maxlength="80" placeholder="p. ej. Mercadona">
+    <div id="a-sum"></div>
+    <div id="a-form"></div>
     <button class="big" id="a-save" disabled>Guardar</button>
     <h2>Últimos</h2>
-    <div class="card" id="a-last"></div>
+    <div id="a-last"></div>
+  </section>
+
+  <!-- ============ MOVIMIENTOS ============ -->
+  <section id="v-mov" hidden>
+    <select id="m-sel" aria-label="Periodo"></select>
+    <input id="m-q" type="search" placeholder="Buscar (categoría, nota…)" style="margin-top:8px" autocomplete="off">
+    <div class="muted" id="m-info" style="margin:8px 4px 0"></div>
+    <div id="m-list"></div>
   </section>
 
   <!-- ============ PERIODO ============ -->
@@ -113,14 +154,13 @@
     <select id="p-sel" aria-label="Periodo"></select>
     <div class="muted" id="p-range" style="margin:6px 4px"></div>
     <div class="kpis" id="p-kpis"></div>
-    <button class="big" id="p-export">Exportar al Excel (CSV)</button>
-    <button class="sec" id="p-copy">Copiar informe como texto</button>
-    <div class="muted" style="margin:6px 4px">Puedes exportarlo cuando quieras, aunque el periodo no haya terminado: al importarlo, Claude sustituye la versión anterior de este periodo y recalcula todo.</div>
+    <div class="card" id="p-grps"></div>
     <h2>Por categoría</h2>
     <div class="card" id="p-cats"></div>
-    <h2>Movimientos</h2>
-    <div class="muted" style="margin:0 4px">Toca un movimiento para editarlo o borrarlo.</div>
-    <div class="card" id="p-movs"></div>
+    <h2>Pasar al Excel</h2>
+    <button class="big" id="p-export" style="margin-top:0">Exportar al Excel (CSV)</button>
+    <button class="sec" id="p-copy">Copiar informe como texto</button>
+    <div class="muted" style="margin:8px 4px">Puedes exportarlo cuando quieras, aunque el periodo no haya terminado: al importarlo, Claude sustituye la versión anterior de este periodo y recalcula todo.</div>
   </section>
 
   <!-- ============ AJUSTES ============ -->
@@ -152,16 +192,19 @@
     <h2>Estado</h2>
     <div class="card muted" id="j-state"></div>
   </section>
+
+  <!-- ============ PANTALLA SECUNDARIA (editar, nómina, etc.) ============ -->
+  <section id="v-sheet" hidden></section>
 </main>
 
-<nav class="tabs">
+<nav class="tabs" id="tabs">
   <button data-v="v-add" class="on"><span class="ic">＋</span>Añadir</button>
+  <button data-v="v-mov"><span class="ic">☰</span>Movimientos</button>
   <button data-v="v-per"><span class="ic">📊</span>Periodo</button>
   <button data-v="v-aj"><span class="ic">⚙︎</span>Ajustes</button>
 </nav>
 
-<div class="overlay" id="ov" hidden><div class="sheet" id="sheet"></div></div>
-<div id="toast"></div>
+<div id="snack"><span id="snack-t"></span><button id="snack-b" hidden>Deshacer</button></div>
 
 <script>
 "use strict";
@@ -177,6 +220,11 @@ const CATS = [
   { g: "Ingresos", c: "Nómina" }, { g: "Ingresos", c: "Otros ingresos" }, { g: "Ingresos", c: "Bizum recibido" },
   { g: "Transferencia", c: "Transferencia" }
 ];
+// Icono de cada categoría (solo para la app). Las categorías nuevas usan el icono de su grupo.
+const ICON = { "Domésticos": "🏠", "Salud": "💊", "Gasolina": "⛽", "Mantenimiento coche": "🔧", "Bares": "🍺", "Restaurantes": "🍽️",
+  "Compras": "🛍️", "Bizum enviado": "📤", "Generali + Robeco": "📈", "Indexa Capital": "📊", "Nómina": "💶", "Otros ingresos": "💰",
+  "Bizum recibido": "📥", "Transferencia": "🔁" };
+const GICON = { "Necesarios": "📌", "Ocio y disfrute": "🎉", "Inversión": "💹", "Ingresos": "💰", "Transferencia": "🔁" };
 // Deben coincidir con la tabla de cuentas (tblCuentas) del Excel. "corto" es solo lo que se ve en la app.
 const CUENTAS = [
   { id: "BBVA corriente", corto: "BBVA" },
@@ -184,12 +232,19 @@ const CUENTAS = [
 ];
 const GROUPS = ["Ingresos", "Necesarios", "Ocio y disfrute", "Inversión", "Transferencia"];
 const GCOL = { "Ingresos": "var(--g-ing)", "Necesarios": "var(--g-nec)", "Ocio y disfrute": "var(--g-oci)", "Inversión": "var(--g-inv)", "Transferencia": "var(--g-tra)" };
-const CAT_ORDER = ["Necesarios", "Ocio y disfrute", "Inversión", "Transferencia", "Ingresos"];
 // Objetivos (máximos, % sobre los ingresos del periodo). Deben coincidir con tblObjetivos del Excel.
 const OBJETIVOS = { "Necesarios": 0.5, "Ocio y disfrute": 0.3, "Inversión": 0.2 };
+// Tipos de movimiento (pestañas de arriba en Añadir).
+const TIPOS = [
+  { k: "gasto", t: "Gasto", g: ["Necesarios", "Ocio y disfrute"] },
+  { k: "ing", t: "Ingreso", g: ["Ingresos"] },
+  { k: "inv", t: "Inversión", g: ["Inversión"] },
+  { k: "tra", t: "Transferencia", g: ["Transferencia"] }
+];
 const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const KEY = "finanzas.v1";
 const BACKUP_DAYS = 7;
+const TRANSF = "Transferencia";
 
 /* ===================== DATOS ===================== */
 function defaults() {
@@ -216,9 +271,12 @@ function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + p
 function today() { return iso(new Date()); }
 function parseIso(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
 function addDays(s, n) { const d = parseIso(s); d.setDate(d.getDate() + n); return iso(d); }
+function diffDays(a, b) { return Math.round((parseIso(b) - parseIso(a)) / 86400000); }
 function es(s) { if (!s) return ""; const [y, m, d] = s.split("-"); return d + "/" + m + "/" + y; }
 function eur(c) { return (c / 100).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"; }
+function eur0(c) { return Math.round(c / 100).toLocaleString("es-ES") + " €"; }
 function num(c) { return (c / 100).toFixed(2).replace(".", ","); }
+function pctTxt(x) { return String(Math.round(x * 1000) / 10).replace(".", ",") + " %"; }
 function parseAmount(s) {
   s = String(s || "").trim().replace(/\s|€/g, "");
   if (!s) return 0;
@@ -228,10 +286,22 @@ function parseAmount(s) {
 }
 function allCats() { return CATS.concat((S.extraCats || []).filter((x) => !CATS.some((c) => c.c === x.c))); }
 function groupOf(cat) { const f = allCats().find((x) => x.c === cat); return f ? f.g : "?"; }
+function iconOf(cat) { return ICON[cat] || GICON[groupOf(cat)] || "•"; }
+function tipoOfCat(cat) { const g = groupOf(cat); const t = TIPOS.find((x) => x.g.includes(g)); return t ? t.k : "gasto"; }
 function clean(s) { return String(s || "").replace(/\s*[;\r\n\t]+\s*/g, ", ").trim(); }
 function esc(s) { return String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
-function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 1800); }
+function sum(list, pred) { return list.reduce((t, m) => t + (!pred || pred(m) ? m.imp : 0), 0); }
+function corto(id) { const c = CUENTAS.find((x) => x.id === id); return c ? c.corto : (id || "?"); }
+function otherAccount(id) { const c = CUENTAS.find((x) => x.id !== id); return c ? c.id : ""; }
+
+let snackT = null, snackUndo = null;
+function toast(t, undo) {
+  $("snack-t").textContent = t; snackUndo = undo || null; $("snack-b").hidden = !undo;
+  $("snack").classList.add("show"); clearTimeout(snackT);
+  snackT = setTimeout(() => { $("snack").classList.remove("show"); snackUndo = null; }, undo ? 6000 : 1800);
+}
+$("snack-b").addEventListener("click", () => { const u = snackUndo; snackUndo = null; $("snack").classList.remove("show"); if (u) u(); });
 
 /* ===================== PERIODOS ===================== */
 function sortedPeriods() { return S.periodos.slice().sort((a, b) => a.inicio.localeCompare(b.inicio)); }
@@ -254,12 +324,20 @@ function movsOf(p) {
   const fin = finOf(p);
   return S.movs.filter((m) => m.fecha >= p.inicio && (!fin || m.fecha <= fin));
 }
+function totals(ms) { const t = {}; GROUPS.forEach((g) => (t[g] = sum(ms, (m) => groupOf(m.cat) === g))); return t; }
+function periodOptions(sel, cur) {
+  return sortedPeriods().reverse().map((p) => "<option value='" + esc(p.nombre) + "'" + (p.nombre === sel ? " selected" : "") + ">" + esc(p.nombre) +
+    (cur && cur.nombre === p.nombre ? " (en curso)" : "") + "</option>").join("");
+}
 
 /* ===================== NAVEGACIÓN ===================== */
-const TITLES = { "v-add": "Añadir", "v-per": "Periodo", "v-aj": "Ajustes" };
+const TITLES = { "v-add": "Añadir", "v-mov": "Movimientos", "v-per": "Periodo", "v-aj": "Ajustes" };
+let view = "v-add";
 document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => show(b.dataset.v)));
 function show(v) {
+  view = v;
   for (const id of Object.keys(TITLES)) $(id).hidden = id !== v;
+  $("v-sheet").hidden = true; $("v-sheet").innerHTML = ""; $("tabs").hidden = false; $("main").classList.remove("full");
   document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
   $("title").textContent = TITLES[v];
   window.scrollTo(0, 0);
@@ -267,59 +345,99 @@ function show(v) {
 }
 function render() {
   const cur = periodOf(today());
-  $("chip").innerHTML = cur ? esc(cur.nombre) + "<br>" + eur(sum(movsOf(cur), (m) => ["Necesarios", "Ocio y disfrute"].includes(groupOf(m.cat)))) + " gastado" : "Sin periodo";
+  $("chip").textContent = cur ? cur.nombre : "Sin periodo";
   if (!$("v-add").hidden) renderAdd();
+  if (!$("v-mov").hidden) renderMov();
   if (!$("v-per").hidden) renderPer();
   if (!$("v-aj").hidden) renderAj();
 }
-function sum(list, pred) { return list.reduce((t, m) => t + (!pred || pred(m) ? m.imp : 0), 0); }
+// Pantalla secundaria: ocupa la página entera (sin capas flotantes, que en el iPhone se bloqueaban con el teclado).
+function openSheet(title, html) {
+  if (document.activeElement) document.activeElement.blur();
+  for (const id of Object.keys(TITLES)) $(id).hidden = true;
+  $("tabs").hidden = true; $("main").classList.add("full");
+  $("title").textContent = title;
+  $("v-sheet").innerHTML = "<div class='sheet-top'><button class='link' id='sh-back'>‹ Volver</button></div>" + html;
+  $("v-sheet").hidden = false;
+  $("sh-back").addEventListener("click", closeSheet);
+  window.scrollTo(0, 0);
+}
+function closeSheet() { if (document.activeElement) document.activeElement.blur(); show(view); }
 
-/* ===================== AÑADIR ===================== */
-let selCat = null, selCta = null, selDest = null;
-const TRANSF = "Transferencia";
-function corto(id) { const c = CUENTAS.find((x) => x.id === id); return c ? c.corto : (id || "?"); }
-function otherAccount(id) { const c = CUENTAS.find((x) => x.id !== id); return c ? c.id : ""; }
-function acctButtons(container, current, onPick, exclude) {
-  container.innerHTML = "<div class='grid2'>" + CUENTAS.filter((c) => c.id !== exclude).map((c) => {
-    const on = c.id === current;
-    return "<button type='button' class='cat" + (on ? " sel" : "") + "' data-a='" + esc(c.id) + "' style='" +
-      (on ? "background:var(--g-cta)" : "border-color:var(--g-cta)") + "'>" + esc(c.corto) + "</button>";
-  }).join("") + "</div>";
-  container.querySelectorAll(".cat").forEach((b) => b.addEventListener("click", () => onPick(b.dataset.a)));
-}
-// Pinta los selectores de cuenta (y de cuenta destino si es transferencia) dentro de "box".
-function acctPicker(box, isTransfer, get, set) {
-  box.innerHTML = "<label>" + (isTransfer ? "Desde la cuenta" : "Cuenta") + "</label><div class='ap1'></div>" +
-    (isTransfer ? "<label>Hacia la cuenta</label><div class='ap2'></div>" : "");
-  const st = get();
-  if (!st.cta) st.cta = CUENTAS[0].id;
-  if (isTransfer && (!st.dst || st.dst === st.cta)) st.dst = otherAccount(st.cta);
-  set(st);
-  acctButtons(box.querySelector(".ap1"), st.cta, (a) => { const s = get(); s.cta = a; if (s.dst === a) s.dst = otherAccount(a); set(s); acctPicker(box, isTransfer, get, set); });
-  if (isTransfer) acctButtons(box.querySelector(".ap2"), st.dst, (a) => { const s = get(); s.dst = a; set(s); acctPicker(box, isTransfer, get, set); }, st.cta);
-}
-function catButtons(container, current, onPick, allowAdd) {
-  let html = "";
-  for (const g of CAT_ORDER) {
-    html += "<h3>" + esc(g) + "</h3><div class='grid'>";
-    for (const x of allCats().filter((c) => c.g === g)) {
-      const on = x.c === current;
-      html += "<button type='button' class='cat" + (on ? " sel" : "") + "' data-c='" + esc(x.c) + "' style='" +
-        (on ? "background:" + GCOL[g] : "border-color:" + GCOL[g]) + "'>" + esc(x.c) + "</button>";
-    }
-    if (allowAdd && g !== TRANSF)
-      html += "<button type='button' class='cat addcat' data-g='" + esc(g) + "' style='border-style:dashed;border-color:" + GCOL[g] + ";color:var(--muted)'>+ Otra</button>";
-    html += "</div>";
+/* ===================== FORMULARIO DE MOVIMIENTO (añadir y editar) ===================== */
+// st = { tipo, cat, cta, dst, fecha, imp (texto), nota }. Devuelve una función que dice si el formulario es válido.
+function catsOfTipo(k) { const t = TIPOS.find((x) => x.k === k); return allCats().filter((c) => t.g.includes(c.g)); }
+function buildForm(root, st, opts) {
+  root.innerHTML =
+    "<div class='seg' data-r='tipo'></div>" +
+    "<div class='card amt'><input data-r='imp' inputmode='decimal' autocomplete='off' placeholder='0,00'><span>€</span></div>" +
+    "<div data-r='cats'></div><div data-r='cta'></div>" +
+    "<label>Fecha</label><div class='datebar'><button type='button' data-d='0'>Hoy</button><button type='button' data-d='-1'>Ayer</button><input type='date' data-r='fecha'></div>" +
+    "<label>Nota (opcional)</label><input data-r='nota' maxlength='80' placeholder='p. ej. Mercadona'>";
+  const q = (r) => root.querySelector("[data-r='" + r + "']");
+  q("imp").value = st.imp || ""; q("fecha").value = st.fecha; q("nota").value = st.nota || "";
+  const changed = () => { if (opts.onChange) opts.onChange(); };
+  const valid = () => parseAmount(st.imp) > 0 && !!st.cat && !!st.cta && !!st.fecha && (st.cat !== TRANSF || (st.dst && st.dst !== st.cta));
+
+  function paintTipo() {
+    const box = q("tipo");
+    box.innerHTML = TIPOS.map((t) => "<button type='button' data-k='" + t.k + "' class='" + (t.k === st.tipo ? "on" : "") + "'>" + t.t + "</button>").join("");
+    box.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
+      st.tipo = b.dataset.k;
+      if (st.tipo === "tra") st.cat = TRANSF;
+      else if (!catsOfTipo(st.tipo).some((c) => c.c === st.cat)) st.cat = null;
+      paintAll(); changed();
+    }));
   }
-  container.innerHTML = html;
-  container.querySelectorAll(".cat:not(.addcat)").forEach((b) => b.addEventListener("click", () => onPick(b.dataset.c)));
-  container.querySelectorAll(".addcat").forEach((b) => b.addEventListener("click", () => newCatSheet(b.dataset.g, onPick)));
+  function paintCats() {
+    const box = q("cats");
+    if (st.tipo === "tra") { box.innerHTML = ""; return; }
+    const t = TIPOS.find((x) => x.k === st.tipo);
+    let html = "";
+    for (const g of t.g) {
+      if (t.g.length > 1) html += "<h3>" + esc(g) + "</h3>"; else html += "<div style='height:10px'></div>";
+      html += "<div class='chips'>";
+      for (const c of allCats().filter((x) => x.g === g)) {
+        const on = c.c === st.cat;
+        html += "<button type='button' class='cc" + (on ? " on" : "") + "' data-c='" + esc(c.c) + "' style='" + (on ? "background:" + GCOL[g] : "border-color:transparent") + "'>" +
+          "<span class='e'>" + iconOf(c.c) + "</span>" + esc(c.c) + "</button>";
+      }
+      if (opts.allowAdd) html += "<button type='button' class='cc add' data-g='" + esc(g) + "'><span class='e'>＋</span>Otra</button>";
+      html += "</div>";
+    }
+    box.innerHTML = html;
+    box.querySelectorAll(".cc:not(.add)").forEach((b) => b.addEventListener("click", () => { st.cat = b.dataset.c; paintCats(); changed(); }));
+    box.querySelectorAll(".cc.add").forEach((b) => b.addEventListener("click", () => newCatSheet(b.dataset.g, (name) => { st.cat = name; })));
+  }
+  function accts(cls, current, exclude, onPick) {
+    return "<div class='accts " + cls + "'>" + CUENTAS.filter((c) => c.id !== exclude).map((c) =>
+      "<button type='button' class='ac" + (c.id === current ? " on" : "") + "' data-a='" + esc(c.id) + "'>" + esc(c.corto) + "</button>").join("") + "</div>";
+  }
+  function paintCta() {
+    const box = q("cta"), isT = st.tipo === "tra";
+    if (!st.cta) st.cta = CUENTAS[0].id;
+    if (isT && (!st.dst || st.dst === st.cta)) st.dst = otherAccount(st.cta);
+    box.innerHTML = "<label>" + (isT ? "Desde la cuenta" : (st.tipo === "ing" ? "Entra en la cuenta" : "Se paga con")) + "</label>" + accts("a1", st.cta) +
+      (isT ? "<label>Hacia la cuenta</label>" + accts("a2", st.dst, st.cta) : "");
+    box.querySelectorAll(".a1 .ac").forEach((b) => b.addEventListener("click", () => { st.cta = b.dataset.a; if (st.dst === st.cta) st.dst = otherAccount(st.cta); paintCta(); changed(); }));
+    box.querySelectorAll(".a2 .ac").forEach((b) => b.addEventListener("click", () => { st.dst = b.dataset.a; paintCta(); changed(); }));
+  }
+  function paintDate() {
+    root.querySelectorAll(".datebar button").forEach((b) => b.classList.toggle("on", st.fecha === addDays(today(), +b.dataset.d)));
+  }
+  function paintAll() { paintTipo(); paintCats(); paintCta(); paintDate(); }
+  root.querySelectorAll(".datebar button").forEach((b) => b.addEventListener("click", () => { st.fecha = addDays(today(), +b.dataset.d); q("fecha").value = st.fecha; paintDate(); changed(); }));
+  q("fecha").addEventListener("change", () => { st.fecha = q("fecha").value; paintDate(); changed(); });
+  q("imp").addEventListener("input", () => { st.imp = q("imp").value; changed(); });
+  q("nota").addEventListener("input", () => { st.nota = q("nota").value; });
+  paintAll();
+  return valid;
 }
-// Crear una categoría puntual en un grupo.
+// Crear una categoría puntual en un grupo (se abre como pantalla aparte y vuelve a Añadir).
 function newCatSheet(g, onCreated) {
-  openSheet("<h4>Nueva categoría en «" + esc(g) + "»</h4>" +
+  openSheet("Nueva categoría",
     "<label>Nombre</label><input id='c-name' maxlength='30' placeholder='p. ej. Peluquería'>" +
-    "<label>Grupo</label><select id='c-grp'>" + CAT_ORDER.filter((x) => x !== TRANSF).map((x) => "<option" + (x === g ? " selected" : "") + ">" + esc(x) + "</option>").join("") + "</select>" +
+    "<label>Grupo</label><select id='c-grp'>" + GROUPS.filter((x) => x !== TRANSF).map((x) => "<option" + (x === g ? " selected" : "") + ">" + esc(x) + "</option>").join("") + "</select>" +
     "<div class='muted' style='margin-top:8px'>Cuenta en los totales de su grupo. Al importar el informe, Claude la añade también al Excel.</div>" +
     "<button class='big' id='c-ok'>Crear y usar</button><button class='sec' id='c-x'>Cancelar</button>");
   $("c-x").onclick = closeSheet;
@@ -327,22 +445,30 @@ function newCatSheet(g, onCreated) {
     const name = clean($("c-name").value).replace(/,/g, " ").replace(/\s+/g, " ").trim();
     if (!name) return alert("Escribe un nombre.");
     if (allCats().some((c) => c.c.toLowerCase() === name.toLowerCase())) return alert("Ya existe una categoría con ese nombre.");
-    S.extraCats = (S.extraCats || []).concat([{ g: $("c-grp").value, c: name }]);
-    save(); closeSheet(); toast("Categoría «" + name + "» creada");
+    const grp = $("c-grp").value;
+    S.extraCats = (S.extraCats || []).concat([{ g: grp, c: name }]);
+    save();
     onCreated(name);
+    addSt.tipo = tipoOfCat(name);
+    closeSheet(); toast("Categoría «" + name + "» creada");
   };
 }
+
+/* ===================== AÑADIR ===================== */
+function freshAdd(keepTipo) {
+  return { tipo: keepTipo || "gasto", cat: null, cta: S.lastCuenta || CUENTAS[0].id, dst: null, fecha: today(), imp: "", nota: "" };
+}
+let addSt = freshAdd();
+let addValid = () => false;
 function renderAdd() {
-  catButtons($("a-cats"), selCat, (c) => { selCat = c; renderAdd(); validateAdd(); }, true);
-  if (!selCta) selCta = S.lastCuenta || CUENTAS[0].id;
-  acctPicker($("a-cta"), selCat === TRANSF, () => ({ cta: selCta, dst: selDest }), (s) => { selCta = s.cta; selDest = s.dst; validateAdd(); });
-  if (!$("a-fecha").value) $("a-fecha").value = today();
-  validateAdd();
-  // últimos movimientos
+  if (!addSt.fecha) addSt.fecha = today();
+  addValid = buildForm($("a-form"), addSt, { allowAdd: true, onChange: () => { $("a-save").disabled = !addValid(); } });
+  $("a-save").disabled = !addValid();
+  renderQuickSummary();
   const last = S.movs.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 5);
-  $("a-last").innerHTML = last.length ? last.map(movLine).join("") : "<div class='empty'>Aún no hay movimientos.</div>";
-  bindMovLines($("a-last"));
-  // aviso de copia
+  $("a-last").innerHTML = last.length ? "<div class='list'>" + last.map(movRow).join("") + "</div>" : "<div class='list'><div class='empty'>Aún no hay movimientos.</div></div>";
+  bindRows($("a-last"));
+  // avisos
   const days = S.lastBackup ? Math.floor((Date.now() - new Date(S.lastBackup).getTime()) / 86400000) : null;
   if (!S.periodos.length) {
     $("bk-banner").innerHTML = "<div class='banner'>👋 Aún no has empezado. El día que cobres la nómina de diciembre, pulsa " +
@@ -354,73 +480,112 @@ function renderAdd() {
     $("bk-now").addEventListener("click", exportBackup);
   } else $("bk-banner").innerHTML = "";
 }
-function validateAdd() {
-  const okDest = selCat !== TRANSF || (selDest && selDest !== selCta);
-  $("a-save").disabled = !(parseAmount($("a-imp").value) > 0 && selCat && selCta && okDest && $("a-fecha").value);
+// Tarjeta pequeña: cómo vas en el periodo en curso.
+function renderQuickSummary() {
+  const cur = periodOf(today());
+  if (!cur) { $("a-sum").innerHTML = ""; return; }
+  const t = totals(movsOf(cur)), fin = finOf(cur);
+  const gasto = t["Necesarios"] + t["Ocio y disfrute"];
+  const left = fin ? diffDays(today(), fin) + 1 : null;
+  const mini = (g, lbl) => {
+    const lim = t["Ingresos"] * OBJETIVOS[g], use = lim ? t[g] / lim : 0;
+    return "<div><small>" + lbl + " · " + (t["Ingresos"] ? Math.round(use * 100) + " %" : eur0(t[g])) + "</small><div class='bar'><i style='width:" +
+      Math.min(100, Math.round(use * 100)) + "%;background:" + (use > 1 ? "var(--danger)" : GCOL[g]) + "'></i></div></div>";
+  };
+  $("a-sum").innerHTML = "<button class='card sum' id='a-sum-b'><div class='top'><span class='muted'>Gastado en " + esc(cur.nombre) + "</span>" +
+    "<span class='muted'>" + (left !== null ? (left === 1 ? "último día" : "quedan " + left + " días") : "") + "</span></div>" +
+    "<div class='top'><b>" + eur(gasto) + "</b><span class='muted'>" + (t["Ingresos"] ? "de " + eur0(t["Ingresos"]) + " ingresados" : "aún sin ingresos") + "</span></div>" +
+    "<div class='gb'>" + mini("Necesarios", "Necesarios") + mini("Ocio y disfrute", "Ocio") + mini("Inversión", "Inversión") + "</div></button>";
+  $("a-sum-b").addEventListener("click", () => show("v-per"));
 }
-$("a-imp").addEventListener("input", validateAdd);
-$("a-fecha").addEventListener("change", validateAdd);
 $("a-save").addEventListener("click", () => {
-  const imp = parseAmount($("a-imp").value), fecha = $("a-fecha").value;
-  if (!(imp > 0) || !selCat || !fecha || !selCta) return;
-  const isT = selCat === TRANSF;
-  if (isT && (!selDest || selDest === selCta)) return;
-  if (!periodOf(fecha) && !confirm("Ningún periodo incluye esa fecha (el primero empieza al cobrar la nómina). No contará en ningún mes. ¿Guardar igualmente?")) return;
-  S.movs.push({ id: uid(), fecha, cat: selCat, imp, cuenta: selCta, destino: isT ? selDest : "", nota: clean($("a-nota").value), ts: Date.now() });
-  S.lastCuenta = selCta;
-  save();
-  toast("✓ " + eur(imp) + " · " + (isT ? corto(selCta) + " → " + corto(selDest) : selCat + " · " + corto(selCta)));
-  $("a-imp").value = ""; $("a-nota").value = ""; $("a-fecha").value = today(); selCat = null; selDest = null;
+  if (!addValid()) return;
+  const st = addSt, imp = parseAmount(st.imp), isT = st.cat === TRANSF;
+  if (!periodOf(st.fecha) && !confirm("Ningún periodo incluye esa fecha (el primero empieza al cobrar la nómina). No contará en ningún mes. ¿Guardar igualmente?")) return;
+  const m = { id: uid(), fecha: st.fecha, cat: st.cat, imp, cuenta: st.cta, destino: isT ? st.dst : "", nota: clean(st.nota), ts: Date.now() };
+  S.movs.push(m); S.lastCuenta = st.cta; save();
+  if (document.activeElement) document.activeElement.blur();
+  toast("✓ " + eur(imp) + " · " + (isT ? corto(m.cuenta) + " → " + corto(m.destino) : m.cat), () => { S.movs = S.movs.filter((x) => x.id !== m.id); save(); render(); toast("Deshecho"); });
+  addSt = freshAdd(st.tipo === "tra" ? "gasto" : st.tipo);
   render();
 });
 
-/* ===================== MOVIMIENTOS (lista y edición) ===================== */
-function movLine(m) {
-  const g = groupOf(m.cat);
-  const cta = g === TRANSF ? esc(corto(m.cuenta)) + " → " + esc(corto(m.destino))
-    : (m.cuenta ? esc(corto(m.cuenta)) : "<b style='color:var(--danger)'>⚠ sin cuenta</b>");
-  return "<div class='line mov' data-id='" + m.id + "'><div><span class='dot' style='background:" + (GCOL[g] || "#999") + "'></span>" +
-    esc(m.cat) + (m.nota ? " <span class='muted'>· " + esc(m.nota) + "</span>" : "") +
-    "<div class='muted' style='margin-left:18px'>" + es(m.fecha) + " · " + cta + "</div></div><b>" +
-    (g === "Ingresos" ? "+" : g === TRANSF ? "⇄ " : "") + eur(m.imp) + "</b></div>";
+/* ===================== FILAS DE MOVIMIENTOS ===================== */
+function movRow(m) {
+  const g = groupOf(m.cat), isT = g === TRANSF;
+  const cta = isT ? esc(corto(m.cuenta)) + " → " + esc(corto(m.destino)) : (m.cuenta ? esc(corto(m.cuenta)) : "<b style='color:var(--danger)'>⚠ sin cuenta</b>");
+  const col = GCOL[g] || "#999";
+  return "<div class='mv' data-id='" + m.id + "'>" +
+    "<div class='ic' style='background:color-mix(in srgb, " + col + " 18%, transparent)'>" + iconOf(m.cat) + "</div>" +
+    "<div class='tx'><div class='t1'>" + esc(m.nota || m.cat) + "</div><div class='t2'>" + (m.nota ? esc(m.cat) + " · " : "") + cta + " · " + es(m.fecha).slice(0, 5) + "</div></div>" +
+    "<div class='am' style='color:" + (g === "Ingresos" ? "var(--g-ing)" : isT ? "var(--muted)" : "inherit") + "'>" + (g === "Ingresos" ? "+" : isT ? "⇄ " : "−") + eur(m.imp) + "</div>" +
+    "<button class='del' data-del='" + m.id + "' aria-label='Eliminar'>🗑️</button></div>";
 }
-function bindMovLines(el) { el.querySelectorAll(".mov").forEach((d) => d.addEventListener("click", () => editMov(d.dataset.id))); }
-function openSheet(html) { $("sheet").innerHTML = html; $("ov").hidden = false; }
-function closeSheet() { $("ov").hidden = true; $("sheet").innerHTML = ""; }
-$("ov").addEventListener("click", (e) => { if (e.target === $("ov")) closeSheet(); });
-
+function bindRows(el) {
+  el.querySelectorAll(".mv").forEach((d) => d.addEventListener("click", (e) => {
+    if (e.target.closest(".del")) return;
+    editMov(d.dataset.id);
+  }));
+  el.querySelectorAll(".del").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); deleteMov(b.dataset.del); }));
+}
+function deleteMov(id) {
+  const i = S.movs.findIndex((x) => x.id === id); if (i < 0) return;
+  const m = S.movs[i];
+  S.movs.splice(i, 1); save(); render();
+  toast("Eliminado: " + m.cat + " " + eur(m.imp), () => { S.movs.push(m); save(); render(); toast("Recuperado"); });
+}
 function editMov(id) {
   const m = S.movs.find((x) => x.id === id); if (!m) return;
-  let cat = m.cat, ed = { cta: m.cuenta || "", dst: m.destino || "" };
-  openSheet("<h4>Editar movimiento</h4>" +
-    "<label>Importe (€)</label><input id='e-imp' inputmode='decimal' value='" + num(m.imp) + "'>" +
-    "<label>Categoría</label><div id='e-cats'></div>" +
-    "<div id='e-cta'></div>" +
-    "<label>Fecha</label><input id='e-fecha' type='date' value='" + m.fecha + "'>" +
-    "<label>Nota</label><input id='e-nota' maxlength='80' value='" + esc(m.nota || "") + "'>" +
+  const st = { tipo: tipoOfCat(m.cat), cat: m.cat, cta: m.cuenta || CUENTAS[0].id, dst: m.destino || "", fecha: m.fecha, imp: num(m.imp), nota: m.nota || "" };
+  openSheet("Editar", "<div id='e-form'></div>" +
     "<button class='big' id='e-save'>Guardar cambios</button>" +
-    "<button class='sec danger' id='e-del'>Borrar movimiento</button>" +
+    "<button class='sec danger' id='e-del'>🗑️ Eliminar movimiento</button>" +
     "<button class='sec' id='e-cancel'>Cancelar</button>");
-  const pick = (c) => {
-    cat = c; catButtons($("e-cats"), cat, pick);
-    acctPicker($("e-cta"), cat === TRANSF, () => ed, (s) => { ed = s; });
-  };
-  pick(cat);
+  const valid = buildForm($("e-form"), st, { allowAdd: false, onChange: () => { $("e-save").disabled = !valid(); } });
+  $("e-save").disabled = !valid();
   $("e-cancel").onclick = closeSheet;
-  $("e-del").onclick = () => {
-    if (!confirm("¿Borrar " + eur(m.imp) + " de " + m.cat + "?")) return;
-    S.movs = S.movs.filter((x) => x.id !== id); save(); closeSheet(); toast("Borrado"); render();
-  };
+  $("e-del").onclick = () => { closeSheet(); deleteMov(id); };
   $("e-save").onclick = () => {
-    const imp = parseAmount($("e-imp").value);
-    if (!(imp > 0)) return alert("Importe no válido.");
-    if (!$("e-fecha").value) return alert("Falta la fecha.");
-    if (!ed.cta) return alert("Elige la cuenta.");
-    if (cat === TRANSF && (!ed.dst || ed.dst === ed.cta)) return alert("Elige una cuenta destino distinta de la de origen.");
-    m.imp = imp; m.cat = cat; m.fecha = $("e-fecha").value; m.nota = clean($("e-nota").value);
-    m.cuenta = ed.cta; m.destino = cat === TRANSF ? ed.dst : "";
-    save(); closeSheet(); toast("Guardado"); render();
+    if (!valid()) return;
+    m.imp = parseAmount(st.imp); m.cat = st.cat; m.fecha = st.fecha; m.nota = clean(st.nota);
+    m.cuenta = st.cta; m.destino = st.cat === TRANSF ? st.dst : "";
+    save(); closeSheet(); toast("Cambios guardados");
   };
+}
+
+/* ===================== MOVIMIENTOS ===================== */
+let movPer = null;
+$("m-sel").addEventListener("change", () => { movPer = $("m-sel").value; renderMov(); });
+$("m-q").addEventListener("input", () => renderMovList());
+function renderMov() {
+  const ps = sortedPeriods(), cur = periodOf(today());
+  if (!movPer || (movPer !== "*" && !ps.some((p) => p.nombre === movPer))) movPer = cur ? cur.nombre : (ps.length ? ps[ps.length - 1].nombre : "*");
+  $("m-sel").innerHTML = periodOptions(movPer, cur) + "<option value='*'" + (movPer === "*" ? " selected" : "") + ">Todos los movimientos</option>";
+  renderMovList();
+}
+function renderMovList() {
+  const p = S.periodos.find((x) => x.nombre === movPer);
+  let ms = p ? movsOf(p) : S.movs.slice();
+  const q = $("m-q").value.trim().toLowerCase();
+  if (q) ms = ms.filter((m) => (m.cat + " " + (m.nota || "") + " " + corto(m.cuenta) + " " + num(m.imp)).toLowerCase().includes(q));
+  ms.sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.ts || 0) - (a.ts || 0));
+  const t = totals(ms);
+  $("m-info").textContent = ms.length ? ms.length + " movimientos · gastos " + eur(t["Necesarios"] + t["Ocio y disfrute"]) + " · toca uno para editarlo" : "";
+  if (!ms.length) { $("m-list").innerHTML = "<div class='list' style='margin-top:12px'><div class='empty'>" + (q ? "Nada coincide con la búsqueda." : "Sin movimientos.") + "</div></div>"; return; }
+  const hoy = today(), ayer = addDays(hoy, -1);
+  let html = "", day = null, block = [];
+  const flush = () => {
+    if (!block.length) return;
+    const gastoDia = sum(block, (m) => ["Necesarios", "Ocio y disfrute"].includes(groupOf(m.cat)));
+    const lbl = day === hoy ? "Hoy" : day === ayer ? "Ayer" : parseIso(day).toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+    html += "<div class='day'><span>" + esc(lbl.charAt(0).toUpperCase() + lbl.slice(1)) + "</span><span>" + (gastoDia ? "−" + eur(gastoDia) : "") + "</span></div>" +
+      "<div class='list'>" + block.map(movRow).join("") + "</div>";
+    block = [];
+  };
+  for (const m of ms) { if (m.fecha !== day) { flush(); day = m.fecha; } block.push(m); }
+  flush();
+  $("m-list").innerHTML = html;
+  bindRows($("m-list"));
 }
 
 /* ===================== PERIODO ===================== */
@@ -428,40 +593,30 @@ let selPer = null;
 $("p-sel").addEventListener("change", () => { selPer = $("p-sel").value; renderPer(); });
 function renderPer() {
   const ps = sortedPeriods();
-  if (!ps.length) { $("p-kpis").innerHTML = "<div class='empty'>No hay periodos. Créalo en Ajustes.</div>"; return; }
+  if (!ps.length) { $("p-kpis").innerHTML = ""; $("p-grps").innerHTML = "<div class='empty'>No hay periodos. Créalo en Ajustes con «He cobrado la nómina».</div>"; $("p-cats").innerHTML = ""; return; }
   const cur = periodOf(today());
   if (!selPer || !ps.some((p) => p.nombre === selPer)) selPer = (cur || ps[ps.length - 1]).nombre;
-  $("p-sel").innerHTML = ps.slice().reverse().map((p) => "<option" + (p.nombre === selPer ? " selected" : "") + ">" + esc(p.nombre) + "</option>").join("");
-  const p = ps.find((x) => x.nombre === selPer);
-  const fin = finOf(p);
-  $("p-range").textContent = es(p.inicio) + " – " + (fin ? es(fin) : "abierto") + (cur && cur.nombre === p.nombre ? " · en curso" : "");
-  const ms = movsOf(p);
-  const tot = {}; GROUPS.forEach((g) => (tot[g] = sum(ms, (m) => groupOf(m.cat) === g)));
-  const gasto = tot["Necesarios"] + tot["Ocio y disfrute"];
-  const ahorro = tot["Ingresos"] - gasto;
-  const tasa = tot["Ingresos"] ? Math.round((ahorro / tot["Ingresos"]) * 1000) / 10 : null;
-  const k = (lbl, v, col, extra) => "<div class='kpi'><small>" + lbl + "</small><b style='color:" + (col || "inherit") + "'>" + v + "</b>" + (extra || "") + "</div>";
-  // % sobre ingresos frente al objetivo (máximo)
-  const obj = (g) => {
-    if (!tot["Ingresos"]) return "<small>máx. " + Math.round(OBJETIVOS[g] * 100) + " % de los ingresos</small>";
-    const pct = tot[g] / tot["Ingresos"], over = pct > OBJETIVOS[g];
-    return "<small style='color:" + (over ? "var(--danger)" : "var(--ok)") + "'>" + (over ? "✖ " : "✔ ") +
-      String(Math.round(pct * 1000) / 10).replace(".", ",") + " % · máx. " + Math.round(OBJETIVOS[g] * 100) + " %</small>";
-  };
-  $("p-kpis").innerHTML =
-    k("Ingresos", eur(tot["Ingresos"]), GCOL["Ingresos"]) + k("Necesarios", eur(tot["Necesarios"]), GCOL["Necesarios"], obj("Necesarios")) +
-    k("Ocio y disfrute", eur(tot["Ocio y disfrute"]), GCOL["Ocio y disfrute"], obj("Ocio y disfrute")) + k("Inversión", eur(tot["Inversión"]), GCOL["Inversión"], obj("Inversión")) +
-    k("Gasto total", eur(gasto)) + k("Ahorro", eur(ahorro), null, tasa === null ? "" : "<small>" + String(tasa).replace(".", ",") + " % de los ingresos</small>") +
-    (tot[TRANSF] ? k("Transferencias entre cuentas", eur(tot[TRANSF]), GCOL[TRANSF], "<small>no cuentan como gasto</small>") : "");
-  // por categoría
+  $("p-sel").innerHTML = periodOptions(selPer, cur);
+  const p = ps.find((x) => x.nombre === selPer), fin = finOf(p);
+  $("p-range").textContent = "Del " + es(p.inicio) + " al " + (fin ? es(fin) : "próximo cobro") + (cur && cur.nombre === p.nombre ? " · en curso" : "");
+  const ms = movsOf(p), t = totals(ms), ing = t["Ingresos"];
+  const gasto = t["Necesarios"] + t["Ocio y disfrute"], ahorro = ing - gasto;
+  const k = (lbl, v, col, sub) => "<div class='kpi'><small>" + lbl + "</small><b style='color:" + (col || "inherit") + "'>" + v + "</b>" + (sub ? "<small>" + sub + "</small>" : "") + "</div>";
+  $("p-kpis").innerHTML = k("Ingresos", eur0(ing), "var(--g-ing)") + k("Gastado", eur0(gasto)) +
+    k("Ahorro", eur0(ahorro), ahorro < 0 ? "var(--danger)" : null, ing ? pctTxt(ahorro / ing) : "");
+  $("p-grps").innerHTML = ["Necesarios", "Ocio y disfrute", "Inversión"].map((g) => {
+    const lim = ing * OBJETIVOS[g], use = lim ? t[g] / lim : 0, over = lim && t[g] > lim;
+    const sub = !ing ? "máx. " + Math.round(OBJETIVOS[g] * 100) + " % de los ingresos" :
+      (over ? "✖ te has pasado " + eur(t[g] - lim) : "✔ te quedan " + eur(lim - t[g])) + " · " + pctTxt(t[g] / ing) + " de " + Math.round(OBJETIVOS[g] * 100) + " % máx.";
+    return "<div class='grp'><div class='r'><b>" + esc(g) + "</b><b>" + eur(t[g]) + "</b></div>" +
+      "<div class='bar'><i style='width:" + Math.min(100, Math.round(use * 100)) + "%;background:" + (over ? "var(--danger)" : GCOL[g]) + "'></i></div>" +
+      "<div class='muted' style='margin-top:4px;color:" + (over ? "var(--danger)" : "") + "'>" + sub + "</div></div>";
+  }).join("") + (t[TRANSF] ? "<div class='grp muted'>⇄ Transferencias entre cuentas: " + eur(t[TRANSF]) + " (no cuentan como gasto)</div>" : "");
   const outflow = sum(ms, (m) => !["Ingresos", TRANSF].includes(groupOf(m.cat))) || 1;
-  const rows = allCats().filter((c) => !["Ingresos", TRANSF].includes(c.g)).map((c) => ({ c, v: sum(ms, (m) => m.cat === c.c) })).filter((r) => r.v > 0);
-  $("p-cats").innerHTML = rows.length ? rows.map((r) => "<div class='line' style='display:block'><div style='display:flex;justify-content:space-between'><span>" + esc(r.c.c) +
+  const rows = allCats().filter((c) => !["Ingresos", TRANSF].includes(c.g)).map((c) => ({ c, v: sum(ms, (m) => m.cat === c.c) })).filter((r) => r.v > 0).sort((a, b) => b.v - a.v);
+  $("p-cats").innerHTML = rows.length ? rows.map((r) => "<div class='line' style='display:block'><div style='display:flex;justify-content:space-between'><span>" + iconOf(r.c.c) + " " + esc(r.c.c) +
     "</span><b>" + eur(r.v) + "</b></div><div class='bar'><i style='width:" + Math.round((r.v / outflow) * 100) + "%;background:" + GCOL[r.c.g] + "'></i></div></div>").join("")
     : "<div class='empty'>Sin gastos en este periodo.</div>";
-  const sorted = ms.slice().sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.ts || 0) - (a.ts || 0));
-  $("p-movs").innerHTML = sorted.length ? sorted.map(movLine).join("") : "<div class='empty'>Sin movimientos.</div>";
-  bindMovLines($("p-movs"));
 }
 
 /* ===================== INFORME ===================== */
@@ -517,7 +672,7 @@ $("p-copy").addEventListener("click", async () => {
   const p = S.periodos.find((x) => x.nombre === selPer); if (!p) return;
   const t = buildReport(p).text;
   try { await navigator.clipboard.writeText(t); toast("Informe copiado"); }
-  catch (e) { openSheet("<h4>Copia este texto</h4><textarea rows='14' readonly>" + esc(t) + "</textarea><button class='sec' id='c-x'>Cerrar</button>"); $("c-x").onclick = closeSheet; }
+  catch (e) { openSheet("Informe", "<div class='muted'>Mantén pulsado el texto para copiarlo.</div><textarea rows='16' readonly style='margin-top:8px'>" + esc(t) + "</textarea><button class='sec' id='c-x'>Cerrar</button>"); $("c-x").onclick = closeSheet; }
 });
 
 /* ===================== AJUSTES ===================== */
@@ -550,7 +705,7 @@ function renderAj() {
     S.periodos = S.periodos.filter((x) => x !== p); save(); render();
   }));
   const ex = S.extraCats || [];
-  $("j-cats").innerHTML = ex.length ? ex.map((x, i) => "<div class='line'><span>" + esc(x.c) + " <span class='muted'>· " + esc(x.g) + "</span></span>" +
+  $("j-cats").innerHTML = ex.length ? ex.map((x, i) => "<div class='line'><span>" + iconOf(x.c) + " " + esc(x.c) + " <span class='muted'>· " + esc(x.g) + "</span></span>" +
     "<button class='sec danger' style='width:auto;margin:0;padding:6px 12px' data-delcat='" + i + "'>Quitar</button></div>").join("")
     : "<div class='empty'>No has creado ninguna.</div>";
   $("j-cats").querySelectorAll("button[data-delcat]").forEach((b) => b.addEventListener("click", () => {
@@ -561,7 +716,7 @@ function renderAj() {
   const pers = navigator.storage && navigator.storage.persisted ? "comprobando…" : "no disponible";
   $("j-state").innerHTML = S.movs.length + " movimientos guardados · " + S.periodos.length + " periodos<br>" +
     "Modo app (pantalla de inicio): " + (isStandalone() ? "sí ✓" : "<b style='color:var(--danger)'>no — ábrela desde el icono de la pantalla de inicio</b>") +
-    "<br>Almacenamiento persistente: <span id='j-pers-st'>" + pers + "</span>";
+    "<br>Almacenamiento persistente: <span id='j-pers-st'>" + pers + "</span><br>Versión de la app: 5";
   if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then((ok) => { const el = $("j-pers-st"); if (el) el.textContent = ok ? "sí ✓" : "no garantizado"; });
 }
 function isStandalone() { return window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches; }
@@ -573,7 +728,7 @@ $("j-addper").addEventListener("click", () => {
 });
 $("j-nomina").addEventListener("click", () => nominaSheet(today(), true));
 function nominaSheet(fecha, withSalary) {
-  openSheet("<h4>" + (withSalary ? "He cobrado la nómina" : "Nuevo periodo") + "</h4>" +
+  openSheet(withSalary ? "Nómina" : "Nuevo periodo",
     "<label>Fecha de cobro (inicio del nuevo periodo)</label><input id='n-fecha' type='date' value='" + fecha + "'>" +
     "<label>Nombre del nuevo periodo</label><input id='n-nombre' value='" + esc(suggestName(fecha)) + "'>" +
     (withSalary ? "<label>Importe de la nómina (opcional, se apunta como ingreso)</label><input id='n-imp' inputmode='decimal' placeholder='0,00'>" +
@@ -598,9 +753,8 @@ function nominaSheet(fecha, withSalary) {
     }
     save(); closeSheet(); toast("Periodo " + n + " creado");
     if (withSalary && prev && prev.nombre !== n) {
-      if (confirm("¿Ir al informe de " + prev.nombre + " para pasarlo al Excel?")) { selPer = prev.nombre; show("v-per"); toast("Pulsa «Exportar al Excel (CSV)»"); return; }
+      if (confirm("¿Ir al informe de " + prev.nombre + " para pasarlo al Excel?")) { selPer = prev.nombre; show("v-per"); toast("Pulsa «Exportar al Excel (CSV)»"); }
     }
-    render();
   };
 }
 
