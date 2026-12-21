@@ -15,10 +15,10 @@
   :root {
     --bg: #f2f2f7; --card: #ffffff; --text: #1c1c1e; --muted: #6e6e73; --line: #e5e5ea;
     --accent: #1f3864; --danger: #c62828; --ok: #2e7d32;
-    --g-ing: #2e7d32; --g-nec: #1565c0; --g-oci: #e07b00; --g-inv: #6a1b9a;
+    --g-ing: #2e7d32; --g-nec: #1565c0; --g-oci: #e07b00; --g-inv: #6a1b9a; --g-tra: #607d8b; --g-cta: #1f3864;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #000; --card: #1c1c1e; --text: #f2f2f7; --muted: #98989f; --line: #2c2c2e; --accent: #8fb3ff; }
+    :root { --bg: #000; --card: #1c1c1e; --text: #f2f2f7; --muted: #98989f; --line: #2c2c2e; --accent: #8fb3ff; --g-cta: #4a6fb5; }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { margin: 0; background: var(--bg); color: var(--text);
@@ -39,6 +39,7 @@
   .cat { border: 2px solid var(--line); background: var(--card); color: var(--text); border-radius: 12px;
     padding: 12px 6px; font-size: 14px; font-weight: 600; min-height: 54px; }
   .cat.sel { color: #fff; border-color: transparent; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
   .row { display: flex; gap: 8px; margin-top: 10px; }
   .row > * { flex: 1; }
   input, select, textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
@@ -96,6 +97,7 @@
       <div class="amount"><input id="a-imp" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div>
     </div>
     <div id="a-cats"></div>
+    <div id="a-cta"></div>
     <div class="row">
       <div><label for="a-fecha">Fecha</label><input id="a-fecha" type="date"></div>
     </div>
@@ -111,10 +113,11 @@
     <select id="p-sel" aria-label="Periodo"></select>
     <div class="muted" id="p-range" style="margin:6px 4px"></div>
     <div class="kpis" id="p-kpis"></div>
+    <button class="big" id="p-export">Exportar al Excel (CSV)</button>
+    <button class="sec" id="p-copy">Copiar informe como texto</button>
+    <div class="muted" style="margin:6px 4px">Puedes exportarlo cuando quieras, aunque el periodo no haya terminado: al importarlo, Claude sustituye la versión anterior de este periodo y recalcula todo.</div>
     <h2>Por categoría</h2>
     <div class="card" id="p-cats"></div>
-    <button class="big" id="p-export">Generar informe (CSV)</button>
-    <button class="sec" id="p-copy">Copiar informe como texto</button>
     <h2>Movimientos</h2>
     <div class="muted" style="margin:0 4px">Toca un movimiento para editarlo o borrarlo.</div>
     <div class="card" id="p-movs"></div>
@@ -140,6 +143,12 @@
       <button class="sec" id="j-addper">+ Añadir periodo</button>
     </div>
 
+    <h2>Categorías extra</h2>
+    <div class="card">
+      <div class="muted" style="margin-bottom:8px">Las que creas con «+ Otra» en Añadir. Al importar el informe, Claude las añade también al Excel.</div>
+      <div id="j-cats"></div>
+    </div>
+
     <h2>Estado</h2>
     <div class="card muted" id="j-state"></div>
   </section>
@@ -157,24 +166,34 @@
 <script>
 "use strict";
 /* ===================== CONFIGURACIÓN ===================== */
-// Debe coincidir con la hoja Config del Excel.
+// Categorías fijas: las mismas que la tabla tblCategorias de la hoja Config del Excel.
+// Las categorías puntuales se crean desde la app («+ Otra») y viajan al Excel en el informe.
 const CATS = [
   { g: "Necesarios", c: "Domésticos" }, { g: "Necesarios", c: "Salud" },
   { g: "Necesarios", c: "Gasolina" }, { g: "Necesarios", c: "Mantenimiento coche" },
   { g: "Ocio y disfrute", c: "Bares" }, { g: "Ocio y disfrute", c: "Restaurantes" },
-  { g: "Ocio y disfrute", c: "Compras" },
+  { g: "Ocio y disfrute", c: "Compras" }, { g: "Ocio y disfrute", c: "Bizum enviado" },
   { g: "Inversión", c: "Generali + Robeco" }, { g: "Inversión", c: "Indexa Capital" },
-  { g: "Ingresos", c: "Nómina" }, { g: "Ingresos", c: "Otros ingresos" }
+  { g: "Ingresos", c: "Nómina" }, { g: "Ingresos", c: "Otros ingresos" }, { g: "Ingresos", c: "Bizum recibido" },
+  { g: "Transferencia", c: "Transferencia" }
 ];
-const GROUPS = ["Ingresos", "Necesarios", "Ocio y disfrute", "Inversión"];
-const GCOL = { "Ingresos": "var(--g-ing)", "Necesarios": "var(--g-nec)", "Ocio y disfrute": "var(--g-oci)", "Inversión": "var(--g-inv)" };
+// Deben coincidir con la tabla de cuentas (tblCuentas) del Excel. "corto" es solo lo que se ve en la app.
+const CUENTAS = [
+  { id: "BBVA corriente", corto: "BBVA" },
+  { id: "Trade Republic remunerada", corto: "Trade Republic" }
+];
+const GROUPS = ["Ingresos", "Necesarios", "Ocio y disfrute", "Inversión", "Transferencia"];
+const GCOL = { "Ingresos": "var(--g-ing)", "Necesarios": "var(--g-nec)", "Ocio y disfrute": "var(--g-oci)", "Inversión": "var(--g-inv)", "Transferencia": "var(--g-tra)" };
+const CAT_ORDER = ["Necesarios", "Ocio y disfrute", "Inversión", "Transferencia", "Ingresos"];
+// Objetivos (máximos, % sobre los ingresos del periodo). Deben coincidir con tblObjetivos del Excel.
+const OBJETIVOS = { "Necesarios": 0.5, "Ocio y disfrute": 0.3, "Inversión": 0.2 };
 const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const KEY = "finanzas.v1";
 const BACKUP_DAYS = 7;
 
 /* ===================== DATOS ===================== */
 function defaults() {
-  return { v: 1, periodos: [{ nombre: "Diciembre 2026", inicio: "2026-11-27" }], movs: [], reportIds: {}, lastBackup: null };
+  return { v: 3, periodos: [], movs: [], reportIds: {}, lastBackup: null, lastCuenta: CUENTAS[0].id, lastNominaCuenta: CUENTAS[0].id, extraCats: [] };
 }
 function load() {
   try {
@@ -207,7 +226,8 @@ function parseAmount(s) {
   const x = parseFloat(s);
   return isFinite(x) && x > 0 ? Math.round(x * 100) : 0;
 }
-function groupOf(cat) { const f = CATS.find((x) => x.c === cat); return f ? f.g : "?"; }
+function allCats() { return CATS.concat((S.extraCats || []).filter((x) => !CATS.some((c) => c.c === x.c))); }
+function groupOf(cat) { const f = allCats().find((x) => x.c === cat); return f ? f.g : "?"; }
 function clean(s) { return String(s || "").replace(/\s*[;\r\n\t]+\s*/g, ", ").trim(); }
 function esc(s) { return String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -255,23 +275,67 @@ function render() {
 function sum(list, pred) { return list.reduce((t, m) => t + (!pred || pred(m) ? m.imp : 0), 0); }
 
 /* ===================== AÑADIR ===================== */
-let selCat = null;
-function catButtons(container, current, onPick) {
+let selCat = null, selCta = null, selDest = null;
+const TRANSF = "Transferencia";
+function corto(id) { const c = CUENTAS.find((x) => x.id === id); return c ? c.corto : (id || "?"); }
+function otherAccount(id) { const c = CUENTAS.find((x) => x.id !== id); return c ? c.id : ""; }
+function acctButtons(container, current, onPick, exclude) {
+  container.innerHTML = "<div class='grid2'>" + CUENTAS.filter((c) => c.id !== exclude).map((c) => {
+    const on = c.id === current;
+    return "<button type='button' class='cat" + (on ? " sel" : "") + "' data-a='" + esc(c.id) + "' style='" +
+      (on ? "background:var(--g-cta)" : "border-color:var(--g-cta)") + "'>" + esc(c.corto) + "</button>";
+  }).join("") + "</div>";
+  container.querySelectorAll(".cat").forEach((b) => b.addEventListener("click", () => onPick(b.dataset.a)));
+}
+// Pinta los selectores de cuenta (y de cuenta destino si es transferencia) dentro de "box".
+function acctPicker(box, isTransfer, get, set) {
+  box.innerHTML = "<label>" + (isTransfer ? "Desde la cuenta" : "Cuenta") + "</label><div class='ap1'></div>" +
+    (isTransfer ? "<label>Hacia la cuenta</label><div class='ap2'></div>" : "");
+  const st = get();
+  if (!st.cta) st.cta = CUENTAS[0].id;
+  if (isTransfer && (!st.dst || st.dst === st.cta)) st.dst = otherAccount(st.cta);
+  set(st);
+  acctButtons(box.querySelector(".ap1"), st.cta, (a) => { const s = get(); s.cta = a; if (s.dst === a) s.dst = otherAccount(a); set(s); acctPicker(box, isTransfer, get, set); });
+  if (isTransfer) acctButtons(box.querySelector(".ap2"), st.dst, (a) => { const s = get(); s.dst = a; set(s); acctPicker(box, isTransfer, get, set); }, st.cta);
+}
+function catButtons(container, current, onPick, allowAdd) {
   let html = "";
-  for (const g of ["Necesarios", "Ocio y disfrute", "Inversión", "Ingresos"]) {
+  for (const g of CAT_ORDER) {
     html += "<h3>" + esc(g) + "</h3><div class='grid'>";
-    for (const x of CATS.filter((c) => c.g === g)) {
+    for (const x of allCats().filter((c) => c.g === g)) {
       const on = x.c === current;
       html += "<button type='button' class='cat" + (on ? " sel" : "") + "' data-c='" + esc(x.c) + "' style='" +
         (on ? "background:" + GCOL[g] : "border-color:" + GCOL[g]) + "'>" + esc(x.c) + "</button>";
     }
+    if (allowAdd && g !== TRANSF)
+      html += "<button type='button' class='cat addcat' data-g='" + esc(g) + "' style='border-style:dashed;border-color:" + GCOL[g] + ";color:var(--muted)'>+ Otra</button>";
     html += "</div>";
   }
   container.innerHTML = html;
-  container.querySelectorAll(".cat").forEach((b) => b.addEventListener("click", () => onPick(b.dataset.c)));
+  container.querySelectorAll(".cat:not(.addcat)").forEach((b) => b.addEventListener("click", () => onPick(b.dataset.c)));
+  container.querySelectorAll(".addcat").forEach((b) => b.addEventListener("click", () => newCatSheet(b.dataset.g, onPick)));
+}
+// Crear una categoría puntual en un grupo.
+function newCatSheet(g, onCreated) {
+  openSheet("<h4>Nueva categoría en «" + esc(g) + "»</h4>" +
+    "<label>Nombre</label><input id='c-name' maxlength='30' placeholder='p. ej. Peluquería'>" +
+    "<label>Grupo</label><select id='c-grp'>" + CAT_ORDER.filter((x) => x !== TRANSF).map((x) => "<option" + (x === g ? " selected" : "") + ">" + esc(x) + "</option>").join("") + "</select>" +
+    "<div class='muted' style='margin-top:8px'>Cuenta en los totales de su grupo. Al importar el informe, Claude la añade también al Excel.</div>" +
+    "<button class='big' id='c-ok'>Crear y usar</button><button class='sec' id='c-x'>Cancelar</button>");
+  $("c-x").onclick = closeSheet;
+  $("c-ok").onclick = () => {
+    const name = clean($("c-name").value).replace(/,/g, " ").replace(/\s+/g, " ").trim();
+    if (!name) return alert("Escribe un nombre.");
+    if (allCats().some((c) => c.c.toLowerCase() === name.toLowerCase())) return alert("Ya existe una categoría con ese nombre.");
+    S.extraCats = (S.extraCats || []).concat([{ g: $("c-grp").value, c: name }]);
+    save(); closeSheet(); toast("Categoría «" + name + "» creada");
+    onCreated(name);
+  };
 }
 function renderAdd() {
-  catButtons($("a-cats"), selCat, (c) => { selCat = c; renderAdd(); validateAdd(); });
+  catButtons($("a-cats"), selCat, (c) => { selCat = c; renderAdd(); validateAdd(); }, true);
+  if (!selCta) selCta = S.lastCuenta || CUENTAS[0].id;
+  acctPicker($("a-cta"), selCat === TRANSF, () => ({ cta: selCta, dst: selDest }), (s) => { selCta = s.cta; selDest = s.dst; validateAdd(); });
   if (!$("a-fecha").value) $("a-fecha").value = today();
   validateAdd();
   // últimos movimientos
@@ -280,32 +344,45 @@ function renderAdd() {
   bindMovLines($("a-last"));
   // aviso de copia
   const days = S.lastBackup ? Math.floor((Date.now() - new Date(S.lastBackup).getTime()) / 86400000) : null;
-  if (S.movs.length && (days === null || days >= BACKUP_DAYS)) {
+  if (!S.periodos.length) {
+    $("bk-banner").innerHTML = "<div class='banner'>👋 Aún no has empezado. El día que cobres la nómina de diciembre, pulsa " +
+      "<b>He cobrado la nómina</b>: se creará el periodo «Enero 2027» con esa fecha y podrás apuntar la nómina.<button class='sec' id='bk-start'>He cobrado la nómina</button></div>";
+    $("bk-start").addEventListener("click", () => nominaSheet(today(), true));
+  } else if (S.movs.length && (days === null || days >= BACKUP_DAYS)) {
     $("bk-banner").innerHTML = "<div class='banner'>⚠️ " + (days === null ? "Aún no has hecho ninguna copia de seguridad." : "Tu última copia es de hace " + days + " días.") +
       " Si se borran los datos de la app, la copia es lo único que los recupera.<button class='sec' id='bk-now'>Hacer copia ahora</button></div>";
     $("bk-now").addEventListener("click", exportBackup);
   } else $("bk-banner").innerHTML = "";
 }
-function validateAdd() { $("a-save").disabled = !(parseAmount($("a-imp").value) > 0 && selCat && $("a-fecha").value); }
+function validateAdd() {
+  const okDest = selCat !== TRANSF || (selDest && selDest !== selCta);
+  $("a-save").disabled = !(parseAmount($("a-imp").value) > 0 && selCat && selCta && okDest && $("a-fecha").value);
+}
 $("a-imp").addEventListener("input", validateAdd);
 $("a-fecha").addEventListener("change", validateAdd);
 $("a-save").addEventListener("click", () => {
   const imp = parseAmount($("a-imp").value), fecha = $("a-fecha").value;
-  if (!(imp > 0) || !selCat || !fecha) return;
-  if (!periodOf(fecha) && !confirm("Esa fecha es anterior al primer periodo. ¿Guardar igualmente?")) return;
-  S.movs.push({ id: uid(), fecha, cat: selCat, imp, nota: clean($("a-nota").value), ts: Date.now() });
+  if (!(imp > 0) || !selCat || !fecha || !selCta) return;
+  const isT = selCat === TRANSF;
+  if (isT && (!selDest || selDest === selCta)) return;
+  if (!periodOf(fecha) && !confirm("Ningún periodo incluye esa fecha (el primero empieza al cobrar la nómina). No contará en ningún mes. ¿Guardar igualmente?")) return;
+  S.movs.push({ id: uid(), fecha, cat: selCat, imp, cuenta: selCta, destino: isT ? selDest : "", nota: clean($("a-nota").value), ts: Date.now() });
+  S.lastCuenta = selCta;
   save();
-  toast("✓ " + eur(imp) + " · " + selCat);
-  $("a-imp").value = ""; $("a-nota").value = ""; $("a-fecha").value = today(); selCat = null;
+  toast("✓ " + eur(imp) + " · " + (isT ? corto(selCta) + " → " + corto(selDest) : selCat + " · " + corto(selCta)));
+  $("a-imp").value = ""; $("a-nota").value = ""; $("a-fecha").value = today(); selCat = null; selDest = null;
   render();
 });
 
 /* ===================== MOVIMIENTOS (lista y edición) ===================== */
 function movLine(m) {
   const g = groupOf(m.cat);
+  const cta = g === TRANSF ? esc(corto(m.cuenta)) + " → " + esc(corto(m.destino))
+    : (m.cuenta ? esc(corto(m.cuenta)) : "<b style='color:var(--danger)'>⚠ sin cuenta</b>");
   return "<div class='line mov' data-id='" + m.id + "'><div><span class='dot' style='background:" + (GCOL[g] || "#999") + "'></span>" +
     esc(m.cat) + (m.nota ? " <span class='muted'>· " + esc(m.nota) + "</span>" : "") +
-    "<div class='muted' style='margin-left:18px'>" + es(m.fecha) + "</div></div><b>" + (g === "Ingresos" ? "+" : "") + eur(m.imp) + "</b></div>";
+    "<div class='muted' style='margin-left:18px'>" + es(m.fecha) + " · " + cta + "</div></div><b>" +
+    (g === "Ingresos" ? "+" : g === TRANSF ? "⇄ " : "") + eur(m.imp) + "</b></div>";
 }
 function bindMovLines(el) { el.querySelectorAll(".mov").forEach((d) => d.addEventListener("click", () => editMov(d.dataset.id))); }
 function openSheet(html) { $("sheet").innerHTML = html; $("ov").hidden = false; }
@@ -314,16 +391,20 @@ $("ov").addEventListener("click", (e) => { if (e.target === $("ov")) closeSheet(
 
 function editMov(id) {
   const m = S.movs.find((x) => x.id === id); if (!m) return;
-  let cat = m.cat;
+  let cat = m.cat, ed = { cta: m.cuenta || "", dst: m.destino || "" };
   openSheet("<h4>Editar movimiento</h4>" +
     "<label>Importe (€)</label><input id='e-imp' inputmode='decimal' value='" + num(m.imp) + "'>" +
     "<label>Categoría</label><div id='e-cats'></div>" +
+    "<div id='e-cta'></div>" +
     "<label>Fecha</label><input id='e-fecha' type='date' value='" + m.fecha + "'>" +
     "<label>Nota</label><input id='e-nota' maxlength='80' value='" + esc(m.nota || "") + "'>" +
     "<button class='big' id='e-save'>Guardar cambios</button>" +
     "<button class='sec danger' id='e-del'>Borrar movimiento</button>" +
     "<button class='sec' id='e-cancel'>Cancelar</button>");
-  const pick = (c) => { cat = c; catButtons($("e-cats"), cat, pick); };
+  const pick = (c) => {
+    cat = c; catButtons($("e-cats"), cat, pick);
+    acctPicker($("e-cta"), cat === TRANSF, () => ed, (s) => { ed = s; });
+  };
   pick(cat);
   $("e-cancel").onclick = closeSheet;
   $("e-del").onclick = () => {
@@ -334,7 +415,10 @@ function editMov(id) {
     const imp = parseAmount($("e-imp").value);
     if (!(imp > 0)) return alert("Importe no válido.");
     if (!$("e-fecha").value) return alert("Falta la fecha.");
+    if (!ed.cta) return alert("Elige la cuenta.");
+    if (cat === TRANSF && (!ed.dst || ed.dst === ed.cta)) return alert("Elige una cuenta destino distinta de la de origen.");
     m.imp = imp; m.cat = cat; m.fecha = $("e-fecha").value; m.nota = clean($("e-nota").value);
+    m.cuenta = ed.cta; m.destino = cat === TRANSF ? ed.dst : "";
     save(); closeSheet(); toast("Guardado"); render();
   };
 }
@@ -357,13 +441,21 @@ function renderPer() {
   const ahorro = tot["Ingresos"] - gasto;
   const tasa = tot["Ingresos"] ? Math.round((ahorro / tot["Ingresos"]) * 1000) / 10 : null;
   const k = (lbl, v, col, extra) => "<div class='kpi'><small>" + lbl + "</small><b style='color:" + (col || "inherit") + "'>" + v + "</b>" + (extra || "") + "</div>";
+  // % sobre ingresos frente al objetivo (máximo)
+  const obj = (g) => {
+    if (!tot["Ingresos"]) return "<small>máx. " + Math.round(OBJETIVOS[g] * 100) + " % de los ingresos</small>";
+    const pct = tot[g] / tot["Ingresos"], over = pct > OBJETIVOS[g];
+    return "<small style='color:" + (over ? "var(--danger)" : "var(--ok)") + "'>" + (over ? "✖ " : "✔ ") +
+      String(Math.round(pct * 1000) / 10).replace(".", ",") + " % · máx. " + Math.round(OBJETIVOS[g] * 100) + " %</small>";
+  };
   $("p-kpis").innerHTML =
-    k("Ingresos", eur(tot["Ingresos"]), GCOL["Ingresos"]) + k("Necesarios", eur(tot["Necesarios"]), GCOL["Necesarios"]) +
-    k("Ocio y disfrute", eur(tot["Ocio y disfrute"]), GCOL["Ocio y disfrute"]) + k("Inversión", eur(tot["Inversión"]), GCOL["Inversión"]) +
-    k("Gasto total", eur(gasto)) + k("Ahorro", eur(ahorro), null, tasa === null ? "" : "<small>" + String(tasa).replace(".", ",") + " % de los ingresos</small>");
+    k("Ingresos", eur(tot["Ingresos"]), GCOL["Ingresos"]) + k("Necesarios", eur(tot["Necesarios"]), GCOL["Necesarios"], obj("Necesarios")) +
+    k("Ocio y disfrute", eur(tot["Ocio y disfrute"]), GCOL["Ocio y disfrute"], obj("Ocio y disfrute")) + k("Inversión", eur(tot["Inversión"]), GCOL["Inversión"], obj("Inversión")) +
+    k("Gasto total", eur(gasto)) + k("Ahorro", eur(ahorro), null, tasa === null ? "" : "<small>" + String(tasa).replace(".", ",") + " % de los ingresos</small>") +
+    (tot[TRANSF] ? k("Transferencias entre cuentas", eur(tot[TRANSF]), GCOL[TRANSF], "<small>no cuentan como gasto</small>") : "");
   // por categoría
-  const outflow = sum(ms, (m) => groupOf(m.cat) !== "Ingresos") || 1;
-  const rows = CATS.filter((c) => c.g !== "Ingresos").map((c) => ({ c, v: sum(ms, (m) => m.cat === c.c) })).filter((r) => r.v > 0);
+  const outflow = sum(ms, (m) => !["Ingresos", TRANSF].includes(groupOf(m.cat))) || 1;
+  const rows = allCats().filter((c) => !["Ingresos", TRANSF].includes(c.g)).map((c) => ({ c, v: sum(ms, (m) => m.cat === c.c) })).filter((r) => r.v > 0);
   $("p-cats").innerHTML = rows.length ? rows.map((r) => "<div class='line' style='display:block'><div style='display:flex;justify-content:space-between'><span>" + esc(r.c.c) +
     "</span><b>" + eur(r.v) + "</b></div><div class='bar'><i style='width:" + Math.round((r.v / outflow) * 100) + "%;background:" + GCOL[r.c.g] + "'></i></div></div>").join("")
     : "<div class='empty'>Sin gastos en este periodo.</div>";
@@ -384,7 +476,7 @@ function buildReport(p) {
   const ms = movsOf(p).slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.ts || 0) - (b.ts || 0));
   const now = new Date();
   const L = [];
-  L.push("#INFORME-FINANZAS v1");
+  L.push("#INFORME-FINANZAS v2");
   L.push("ID: " + reportId(p));
   L.push("PERIODO: " + p.nombre);
   L.push("INICIO: " + es(p.inicio));
@@ -393,10 +485,13 @@ function buildReport(p) {
   L.push("#TOTALES");
   GROUPS.forEach((g) => L.push(g + ";" + num(sum(ms, (m) => groupOf(m.cat) === g))));
   L.push("#CATEGORIAS");
-  CATS.forEach((c) => { const v = sum(ms, (m) => m.cat === c.c); if (v) L.push(c.c + ";" + num(v)); });
+  allCats().forEach((c) => { const v = sum(ms, (m) => m.cat === c.c); if (v) L.push(c.c + ";" + num(v)); });
+  const nuevas = (S.extraCats || []).filter((x) => ms.some((m) => m.cat === x.c));
+  if (nuevas.length) { L.push("#CATEGORIAS-NUEVAS"); nuevas.forEach((x) => L.push(x.c + ";" + x.g)); }
   L.push("#MOVIMIENTOS");
-  L.push("fecha;grupo;categoria;importe;nota");
-  ms.forEach((m) => L.push(es(m.fecha) + ";" + groupOf(m.cat) + ";" + m.cat + ";" + num(m.imp) + ";" + clean(m.nota)));
+  L.push("fecha;grupo;categoria;importe;cuenta;cuenta_destino;nota");
+  ms.forEach((m) => L.push(es(m.fecha) + ";" + groupOf(m.cat) + ";" + m.cat + ";" + num(m.imp) + ";" + (m.cuenta || "") + ";" +
+    (groupOf(m.cat) === TRANSF ? (m.destino || "") : "") + ";" + clean(m.nota)));
   L.push("#FIN");
   return { text: L.join("\r\n"), n: ms.length };
 }
@@ -454,6 +549,15 @@ function renderAj() {
     if (!confirm("¿Borrar el periodo " + p.nombre + "? Los movimientos no se borran: pasarán al periodo anterior.")) return;
     S.periodos = S.periodos.filter((x) => x !== p); save(); render();
   }));
+  const ex = S.extraCats || [];
+  $("j-cats").innerHTML = ex.length ? ex.map((x, i) => "<div class='line'><span>" + esc(x.c) + " <span class='muted'>· " + esc(x.g) + "</span></span>" +
+    "<button class='sec danger' style='width:auto;margin:0;padding:6px 12px' data-delcat='" + i + "'>Quitar</button></div>").join("")
+    : "<div class='empty'>No has creado ninguna.</div>";
+  $("j-cats").querySelectorAll("button[data-delcat]").forEach((b) => b.addEventListener("click", () => {
+    const x = ex[+b.dataset.delcat];
+    if (S.movs.some((m) => m.cat === x.c)) return alert("«" + x.c + "» tiene movimientos: cámbialos de categoría antes de quitarla.");
+    S.extraCats = ex.filter((y) => y !== x); save(); renderAj();
+  }));
   const pers = navigator.storage && navigator.storage.persisted ? "comprobando…" : "no disponible";
   $("j-state").innerHTML = S.movs.length + " movimientos guardados · " + S.periodos.length + " periodos<br>" +
     "Modo app (pantalla de inicio): " + (isStandalone() ? "sí ✓" : "<b style='color:var(--danger)'>no — ábrela desde el icono de la pantalla de inicio</b>") +
@@ -472,7 +576,9 @@ function nominaSheet(fecha, withSalary) {
   openSheet("<h4>" + (withSalary ? "He cobrado la nómina" : "Nuevo periodo") + "</h4>" +
     "<label>Fecha de cobro (inicio del nuevo periodo)</label><input id='n-fecha' type='date' value='" + fecha + "'>" +
     "<label>Nombre del nuevo periodo</label><input id='n-nombre' value='" + esc(suggestName(fecha)) + "'>" +
-    (withSalary ? "<label>Importe de la nómina (opcional, se apunta como ingreso)</label><input id='n-imp' inputmode='decimal' placeholder='0,00'>" : "") +
+    (withSalary ? "<label>Importe de la nómina (opcional, se apunta como ingreso)</label><input id='n-imp' inputmode='decimal' placeholder='0,00'>" +
+      "<label>Cuenta donde la cobras</label><select id='n-cta'>" + CUENTAS.map((c) => "<option value='" + esc(c.id) + "'" +
+      (c.id === (S.lastNominaCuenta || CUENTAS[0].id) ? " selected" : "") + ">" + esc(c.corto) + "</option>").join("") + "</select>" : "") +
     "<button class='big' id='n-ok'>Crear periodo</button><button class='sec' id='n-x'>Cancelar</button>");
   $("n-fecha").addEventListener("change", () => { $("n-nombre").value = suggestName($("n-fecha").value || today()); });
   $("n-x").onclick = closeSheet;
@@ -485,11 +591,14 @@ function nominaSheet(fecha, withSalary) {
     S.periodos.push({ nombre: n, inicio: f });
     if (withSalary) {
       const imp = $("n-imp") ? parseAmount($("n-imp").value) : 0;
-      if (imp > 0) S.movs.push({ id: uid(), fecha: f, cat: "Nómina", imp, nota: "", ts: Date.now() });
+      if (imp > 0) {
+        const cta = $("n-cta").value; S.lastNominaCuenta = cta;
+        S.movs.push({ id: uid(), fecha: f, cat: "Nómina", imp, cuenta: cta, destino: "", nota: "", ts: Date.now() });
+      }
     }
     save(); closeSheet(); toast("Periodo " + n + " creado");
     if (withSalary && prev && prev.nombre !== n) {
-      if (confirm("¿Ir al informe de " + prev.nombre + " para pasarlo al Excel?")) { selPer = prev.nombre; show("v-per"); toast("Pulsa «Generar informe (CSV)»"); return; }
+      if (confirm("¿Ir al informe de " + prev.nombre + " para pasarlo al Excel?")) { selPer = prev.nombre; show("v-per"); toast("Pulsa «Exportar al Excel (CSV)»"); return; }
     }
     render();
   };
