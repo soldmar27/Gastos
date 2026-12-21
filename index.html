@@ -1,0 +1,528 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gastos">
+<meta name="theme-color" content="#1f3864">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Gastos</title>
+<style>
+  :root {
+    --bg: #f2f2f7; --card: #ffffff; --text: #1c1c1e; --muted: #6e6e73; --line: #e5e5ea;
+    --accent: #1f3864; --danger: #c62828; --ok: #2e7d32;
+    --g-ing: #2e7d32; --g-nec: #1565c0; --g-oci: #e07b00; --g-inv: #6a1b9a;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #000; --card: #1c1c1e; --text: #f2f2f7; --muted: #98989f; --line: #2c2c2e; --accent: #8fb3ff; }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Arial, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: var(--bg);
+    padding: calc(env(safe-area-inset-top) + 10px) 16px 8px; display: flex; justify-content: space-between; align-items: baseline; }
+  header h1 { margin: 0; font-size: 26px; }
+  header .chip { font-size: 13px; color: var(--muted); text-align: right; }
+  main { padding: 0 16px calc(env(safe-area-inset-bottom) + 90px); max-width: 620px; margin: 0 auto; }
+  .card { background: var(--card); border-radius: 14px; padding: 14px; margin: 12px 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  h2 { font-size: 15px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 18px 4px 6px; }
+  h3 { font-size: 13px; margin: 12px 0 6px; color: var(--muted); font-weight: 600; }
+  .amount { display: flex; align-items: center; gap: 8px; }
+  .amount input { flex: 1; font-size: 44px; font-weight: 700; border: 0; background: transparent; color: var(--text); width: 100%; outline: none; }
+  .amount span { font-size: 32px; color: var(--muted); }
+  .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .cat { border: 2px solid var(--line); background: var(--card); color: var(--text); border-radius: 12px;
+    padding: 12px 6px; font-size: 14px; font-weight: 600; min-height: 54px; }
+  .cat.sel { color: #fff; border-color: transparent; }
+  .row { display: flex; gap: 8px; margin-top: 10px; }
+  .row > * { flex: 1; }
+  input, select, textarea { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line);
+    border-radius: 10px; padding: 10px; width: 100%; min-height: 44px; }
+  button.big { width: 100%; border: 0; border-radius: 14px; padding: 16px; font-size: 18px; font-weight: 700;
+    background: var(--accent); color: #fff; margin-top: 12px; }
+  @media (prefers-color-scheme: dark) { button.big { color: #000; } }
+  button.big:disabled { opacity: .35; }
+  button.sec { width: 100%; border: 1px solid var(--line); background: var(--card); color: var(--accent);
+    border-radius: 12px; padding: 13px; font-size: 16px; font-weight: 600; margin-top: 8px; }
+  button.danger { color: var(--danger); }
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kpi { background: var(--card); border-radius: 12px; padding: 10px 12px; }
+  .kpi b { display: block; font-size: 19px; }
+  .kpi small { color: var(--muted); }
+  .bar { height: 6px; background: var(--line); border-radius: 3px; overflow: hidden; margin-top: 3px; }
+  .bar i { display: block; height: 100%; }
+  .line { display: flex; justify-content: space-between; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+  .line:last-child { border-bottom: 0; }
+  .mov { cursor: pointer; }
+  .mov .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+  .banner { background: #fff3cd; color: #5c4400; border-radius: 12px; padding: 12px; margin: 12px 0; font-size: 14px; }
+  .banner button { margin-top: 8px; }
+  nav.tabs { position: fixed; bottom: 0; left: 0; right: 0; display: flex; background: var(--card);
+    border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); z-index: 6; }
+  nav.tabs button { flex: 1; border: 0; background: none; padding: 12px 0 10px; font-size: 13px; color: var(--muted); font-weight: 600; }
+  nav.tabs button.on { color: var(--accent); }
+  nav.tabs .ic { display: block; font-size: 22px; }
+  #toast { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 80px); transform: translateX(-50%);
+    background: #1c1c1e; color: #fff; padding: 10px 16px; border-radius: 20px; font-size: 14px; opacity: 0;
+    transition: opacity .2s; pointer-events: none; z-index: 20; white-space: nowrap; }
+  #toast.show { opacity: .95; }
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.4); z-index: 10; display: flex; align-items: flex-end; }
+  .overlay[hidden] { display: none; }
+  .sheet { background: var(--bg); width: 100%; max-height: 92vh; overflow: auto; border-radius: 16px 16px 0 0;
+    padding: 16px 16px calc(env(safe-area-inset-bottom) + 16px); }
+  .sheet h4 { margin: 0 0 8px; font-size: 18px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin: 10px 2px 4px; }
+  .per { display: grid; grid-template-columns: 1.3fr 1fr auto; gap: 6px; align-items: center; margin-bottom: 6px; }
+  .per button { border: 0; background: none; color: var(--danger); font-size: 20px; padding: 6px; }
+  .empty { text-align: center; color: var(--muted); padding: 18px 0; font-size: 14px; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title">Añadir</h1>
+  <div class="chip" id="chip"></div>
+</header>
+
+<main>
+  <!-- ============ AÑADIR ============ -->
+  <section id="v-add">
+    <div id="bk-banner"></div>
+    <div class="card">
+      <div class="amount"><input id="a-imp" inputmode="decimal" autocomplete="off" placeholder="0,00"><span>€</span></div>
+    </div>
+    <div id="a-cats"></div>
+    <div class="row">
+      <div><label for="a-fecha">Fecha</label><input id="a-fecha" type="date"></div>
+    </div>
+    <label for="a-nota">Nota (opcional)</label>
+    <input id="a-nota" maxlength="80" placeholder="p. ej. Mercadona">
+    <button class="big" id="a-save" disabled>Guardar</button>
+    <h2>Últimos</h2>
+    <div class="card" id="a-last"></div>
+  </section>
+
+  <!-- ============ PERIODO ============ -->
+  <section id="v-per" hidden>
+    <select id="p-sel" aria-label="Periodo"></select>
+    <div class="muted" id="p-range" style="margin:6px 4px"></div>
+    <div class="kpis" id="p-kpis"></div>
+    <h2>Por categoría</h2>
+    <div class="card" id="p-cats"></div>
+    <button class="big" id="p-export">Generar informe (CSV)</button>
+    <button class="sec" id="p-copy">Copiar informe como texto</button>
+    <h2>Movimientos</h2>
+    <div class="muted" style="margin:0 4px">Toca un movimiento para editarlo o borrarlo.</div>
+    <div class="card" id="p-movs"></div>
+  </section>
+
+  <!-- ============ AJUSTES ============ -->
+  <section id="v-aj" hidden>
+    <button class="big" id="j-nomina">💶 He cobrado la nómina</button>
+    <div class="muted" style="margin:6px 4px">Cierra el periodo actual y abre el siguiente desde la fecha de cobro.</div>
+
+    <h2>Copia de seguridad</h2>
+    <div class="card">
+      <div id="j-bkinfo" class="muted"></div>
+      <button class="sec" id="j-export">Exportar copia (guárdala en Archivos)</button>
+      <button class="sec" id="j-import">Restaurar desde copia</button>
+      <input type="file" id="j-file" accept=".json,application/json" hidden>
+    </div>
+
+    <h2>Periodos</h2>
+    <div class="card">
+      <div class="muted" style="margin-bottom:8px">Nombre e inicio (día de cobro). El fin es el día anterior al inicio del siguiente periodo.</div>
+      <div id="j-pers"></div>
+      <button class="sec" id="j-addper">+ Añadir periodo</button>
+    </div>
+
+    <h2>Estado</h2>
+    <div class="card muted" id="j-state"></div>
+  </section>
+</main>
+
+<nav class="tabs">
+  <button data-v="v-add" class="on"><span class="ic">＋</span>Añadir</button>
+  <button data-v="v-per"><span class="ic">📊</span>Periodo</button>
+  <button data-v="v-aj"><span class="ic">⚙︎</span>Ajustes</button>
+</nav>
+
+<div class="overlay" id="ov" hidden><div class="sheet" id="sheet"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ===================== CONFIGURACIÓN ===================== */
+// Debe coincidir con la hoja Config del Excel.
+const CATS = [
+  { g: "Necesarios", c: "Domésticos" }, { g: "Necesarios", c: "Salud" },
+  { g: "Necesarios", c: "Gasolina" }, { g: "Necesarios", c: "Mantenimiento coche" },
+  { g: "Ocio y disfrute", c: "Bares" }, { g: "Ocio y disfrute", c: "Restaurantes" },
+  { g: "Ocio y disfrute", c: "Compras" },
+  { g: "Inversión", c: "Generali + Robeco" }, { g: "Inversión", c: "Indexa Capital" },
+  { g: "Ingresos", c: "Nómina" }, { g: "Ingresos", c: "Otros ingresos" }
+];
+const GROUPS = ["Ingresos", "Necesarios", "Ocio y disfrute", "Inversión"];
+const GCOL = { "Ingresos": "var(--g-ing)", "Necesarios": "var(--g-nec)", "Ocio y disfrute": "var(--g-oci)", "Inversión": "var(--g-inv)" };
+const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
+const KEY = "finanzas.v1";
+const BACKUP_DAYS = 7;
+
+/* ===================== DATOS ===================== */
+function defaults() {
+  return { v: 1, periodos: [{ nombre: "Diciembre 2026", inicio: "2026-11-27" }], movs: [], reportIds: {}, lastBackup: null };
+}
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && Array.isArray(s.movs) && Array.isArray(s.periodos)) return Object.assign(defaults(), s);
+  } catch (e) {}
+  return defaults();
+}
+let S = load();
+function save() {
+  S.periodos.sort((a, b) => a.inicio.localeCompare(b.inicio));
+  try { localStorage.setItem(KEY, JSON.stringify(S)); }
+  catch (e) { alert("No se ha podido guardar: " + e.message); }
+}
+
+/* ===================== UTILIDADES ===================== */
+const $ = (id) => document.getElementById(id);
+const pad = (n) => String(n).padStart(2, "0");
+function iso(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function today() { return iso(new Date()); }
+function parseIso(s) { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); }
+function addDays(s, n) { const d = parseIso(s); d.setDate(d.getDate() + n); return iso(d); }
+function es(s) { if (!s) return ""; const [y, m, d] = s.split("-"); return d + "/" + m + "/" + y; }
+function eur(c) { return (c / 100).toLocaleString("es-ES", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " €"; }
+function num(c) { return (c / 100).toFixed(2).replace(".", ","); }
+function parseAmount(s) {
+  s = String(s || "").trim().replace(/\s|€/g, "");
+  if (!s) return 0;
+  if (s.includes(",")) s = s.replace(/\./g, "").replace(",", ".");   // 1.234,56 -> 1234.56
+  const x = parseFloat(s);
+  return isFinite(x) && x > 0 ? Math.round(x * 100) : 0;
+}
+function groupOf(cat) { const f = CATS.find((x) => x.c === cat); return f ? f.g : "?"; }
+function clean(s) { return String(s || "").replace(/\s*[;\r\n\t]+\s*/g, ", ").trim(); }
+function esc(s) { return String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 1800); }
+
+/* ===================== PERIODOS ===================== */
+function sortedPeriods() { return S.periodos.slice().sort((a, b) => a.inicio.localeCompare(b.inicio)); }
+function periodOf(fecha) {
+  let p = null;
+  for (const x of sortedPeriods()) if (x.inicio <= fecha) p = x;
+  return p;
+}
+function finOf(p) {
+  const ps = sortedPeriods(); const i = ps.findIndex((x) => x.nombre === p.nombre);
+  return i >= 0 && i < ps.length - 1 ? addDays(ps[i + 1].inicio, -1) : "";
+}
+// Nombre del periodo que empieza en una fecha de cobro: si cobras en la 2ª quincena, el periodo es del mes siguiente.
+function suggestName(fecha) {
+  const d = parseIso(fecha);
+  if (d.getDate() >= 15) d.setMonth(d.getMonth() + 1, 1);
+  return MESES[d.getMonth()] + " " + d.getFullYear();
+}
+function movsOf(p) {
+  const fin = finOf(p);
+  return S.movs.filter((m) => m.fecha >= p.inicio && (!fin || m.fecha <= fin));
+}
+
+/* ===================== NAVEGACIÓN ===================== */
+const TITLES = { "v-add": "Añadir", "v-per": "Periodo", "v-aj": "Ajustes" };
+document.querySelectorAll("nav.tabs button").forEach((b) => b.addEventListener("click", () => show(b.dataset.v)));
+function show(v) {
+  for (const id of Object.keys(TITLES)) $(id).hidden = id !== v;
+  document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.toggle("on", b.dataset.v === v));
+  $("title").textContent = TITLES[v];
+  window.scrollTo(0, 0);
+  render();
+}
+function render() {
+  const cur = periodOf(today());
+  $("chip").innerHTML = cur ? esc(cur.nombre) + "<br>" + eur(sum(movsOf(cur), (m) => ["Necesarios", "Ocio y disfrute"].includes(groupOf(m.cat)))) + " gastado" : "Sin periodo";
+  if (!$("v-add").hidden) renderAdd();
+  if (!$("v-per").hidden) renderPer();
+  if (!$("v-aj").hidden) renderAj();
+}
+function sum(list, pred) { return list.reduce((t, m) => t + (!pred || pred(m) ? m.imp : 0), 0); }
+
+/* ===================== AÑADIR ===================== */
+let selCat = null;
+function catButtons(container, current, onPick) {
+  let html = "";
+  for (const g of ["Necesarios", "Ocio y disfrute", "Inversión", "Ingresos"]) {
+    html += "<h3>" + esc(g) + "</h3><div class='grid'>";
+    for (const x of CATS.filter((c) => c.g === g)) {
+      const on = x.c === current;
+      html += "<button type='button' class='cat" + (on ? " sel" : "") + "' data-c='" + esc(x.c) + "' style='" +
+        (on ? "background:" + GCOL[g] : "border-color:" + GCOL[g]) + "'>" + esc(x.c) + "</button>";
+    }
+    html += "</div>";
+  }
+  container.innerHTML = html;
+  container.querySelectorAll(".cat").forEach((b) => b.addEventListener("click", () => onPick(b.dataset.c)));
+}
+function renderAdd() {
+  catButtons($("a-cats"), selCat, (c) => { selCat = c; renderAdd(); validateAdd(); });
+  if (!$("a-fecha").value) $("a-fecha").value = today();
+  validateAdd();
+  // últimos movimientos
+  const last = S.movs.slice().sort((a, b) => (b.ts || 0) - (a.ts || 0)).slice(0, 5);
+  $("a-last").innerHTML = last.length ? last.map(movLine).join("") : "<div class='empty'>Aún no hay movimientos.</div>";
+  bindMovLines($("a-last"));
+  // aviso de copia
+  const days = S.lastBackup ? Math.floor((Date.now() - new Date(S.lastBackup).getTime()) / 86400000) : null;
+  if (S.movs.length && (days === null || days >= BACKUP_DAYS)) {
+    $("bk-banner").innerHTML = "<div class='banner'>⚠️ " + (days === null ? "Aún no has hecho ninguna copia de seguridad." : "Tu última copia es de hace " + days + " días.") +
+      " Si se borran los datos de la app, la copia es lo único que los recupera.<button class='sec' id='bk-now'>Hacer copia ahora</button></div>";
+    $("bk-now").addEventListener("click", exportBackup);
+  } else $("bk-banner").innerHTML = "";
+}
+function validateAdd() { $("a-save").disabled = !(parseAmount($("a-imp").value) > 0 && selCat && $("a-fecha").value); }
+$("a-imp").addEventListener("input", validateAdd);
+$("a-fecha").addEventListener("change", validateAdd);
+$("a-save").addEventListener("click", () => {
+  const imp = parseAmount($("a-imp").value), fecha = $("a-fecha").value;
+  if (!(imp > 0) || !selCat || !fecha) return;
+  if (!periodOf(fecha) && !confirm("Esa fecha es anterior al primer periodo. ¿Guardar igualmente?")) return;
+  S.movs.push({ id: uid(), fecha, cat: selCat, imp, nota: clean($("a-nota").value), ts: Date.now() });
+  save();
+  toast("✓ " + eur(imp) + " · " + selCat);
+  $("a-imp").value = ""; $("a-nota").value = ""; $("a-fecha").value = today(); selCat = null;
+  render();
+});
+
+/* ===================== MOVIMIENTOS (lista y edición) ===================== */
+function movLine(m) {
+  const g = groupOf(m.cat);
+  return "<div class='line mov' data-id='" + m.id + "'><div><span class='dot' style='background:" + (GCOL[g] || "#999") + "'></span>" +
+    esc(m.cat) + (m.nota ? " <span class='muted'>· " + esc(m.nota) + "</span>" : "") +
+    "<div class='muted' style='margin-left:18px'>" + es(m.fecha) + "</div></div><b>" + (g === "Ingresos" ? "+" : "") + eur(m.imp) + "</b></div>";
+}
+function bindMovLines(el) { el.querySelectorAll(".mov").forEach((d) => d.addEventListener("click", () => editMov(d.dataset.id))); }
+function openSheet(html) { $("sheet").innerHTML = html; $("ov").hidden = false; }
+function closeSheet() { $("ov").hidden = true; $("sheet").innerHTML = ""; }
+$("ov").addEventListener("click", (e) => { if (e.target === $("ov")) closeSheet(); });
+
+function editMov(id) {
+  const m = S.movs.find((x) => x.id === id); if (!m) return;
+  let cat = m.cat;
+  openSheet("<h4>Editar movimiento</h4>" +
+    "<label>Importe (€)</label><input id='e-imp' inputmode='decimal' value='" + num(m.imp) + "'>" +
+    "<label>Categoría</label><div id='e-cats'></div>" +
+    "<label>Fecha</label><input id='e-fecha' type='date' value='" + m.fecha + "'>" +
+    "<label>Nota</label><input id='e-nota' maxlength='80' value='" + esc(m.nota || "") + "'>" +
+    "<button class='big' id='e-save'>Guardar cambios</button>" +
+    "<button class='sec danger' id='e-del'>Borrar movimiento</button>" +
+    "<button class='sec' id='e-cancel'>Cancelar</button>");
+  const pick = (c) => { cat = c; catButtons($("e-cats"), cat, pick); };
+  pick(cat);
+  $("e-cancel").onclick = closeSheet;
+  $("e-del").onclick = () => {
+    if (!confirm("¿Borrar " + eur(m.imp) + " de " + m.cat + "?")) return;
+    S.movs = S.movs.filter((x) => x.id !== id); save(); closeSheet(); toast("Borrado"); render();
+  };
+  $("e-save").onclick = () => {
+    const imp = parseAmount($("e-imp").value);
+    if (!(imp > 0)) return alert("Importe no válido.");
+    if (!$("e-fecha").value) return alert("Falta la fecha.");
+    m.imp = imp; m.cat = cat; m.fecha = $("e-fecha").value; m.nota = clean($("e-nota").value);
+    save(); closeSheet(); toast("Guardado"); render();
+  };
+}
+
+/* ===================== PERIODO ===================== */
+let selPer = null;
+$("p-sel").addEventListener("change", () => { selPer = $("p-sel").value; renderPer(); });
+function renderPer() {
+  const ps = sortedPeriods();
+  if (!ps.length) { $("p-kpis").innerHTML = "<div class='empty'>No hay periodos. Créalo en Ajustes.</div>"; return; }
+  const cur = periodOf(today());
+  if (!selPer || !ps.some((p) => p.nombre === selPer)) selPer = (cur || ps[ps.length - 1]).nombre;
+  $("p-sel").innerHTML = ps.slice().reverse().map((p) => "<option" + (p.nombre === selPer ? " selected" : "") + ">" + esc(p.nombre) + "</option>").join("");
+  const p = ps.find((x) => x.nombre === selPer);
+  const fin = finOf(p);
+  $("p-range").textContent = es(p.inicio) + " – " + (fin ? es(fin) : "abierto") + (cur && cur.nombre === p.nombre ? " · en curso" : "");
+  const ms = movsOf(p);
+  const tot = {}; GROUPS.forEach((g) => (tot[g] = sum(ms, (m) => groupOf(m.cat) === g)));
+  const gasto = tot["Necesarios"] + tot["Ocio y disfrute"];
+  const ahorro = tot["Ingresos"] - gasto;
+  const tasa = tot["Ingresos"] ? Math.round((ahorro / tot["Ingresos"]) * 1000) / 10 : null;
+  const k = (lbl, v, col, extra) => "<div class='kpi'><small>" + lbl + "</small><b style='color:" + (col || "inherit") + "'>" + v + "</b>" + (extra || "") + "</div>";
+  $("p-kpis").innerHTML =
+    k("Ingresos", eur(tot["Ingresos"]), GCOL["Ingresos"]) + k("Necesarios", eur(tot["Necesarios"]), GCOL["Necesarios"]) +
+    k("Ocio y disfrute", eur(tot["Ocio y disfrute"]), GCOL["Ocio y disfrute"]) + k("Inversión", eur(tot["Inversión"]), GCOL["Inversión"]) +
+    k("Gasto total", eur(gasto)) + k("Ahorro", eur(ahorro), null, tasa === null ? "" : "<small>" + String(tasa).replace(".", ",") + " % de los ingresos</small>");
+  // por categoría
+  const outflow = sum(ms, (m) => groupOf(m.cat) !== "Ingresos") || 1;
+  const rows = CATS.filter((c) => c.g !== "Ingresos").map((c) => ({ c, v: sum(ms, (m) => m.cat === c.c) })).filter((r) => r.v > 0);
+  $("p-cats").innerHTML = rows.length ? rows.map((r) => "<div class='line' style='display:block'><div style='display:flex;justify-content:space-between'><span>" + esc(r.c.c) +
+    "</span><b>" + eur(r.v) + "</b></div><div class='bar'><i style='width:" + Math.round((r.v / outflow) * 100) + "%;background:" + GCOL[r.c.g] + "'></i></div></div>").join("")
+    : "<div class='empty'>Sin gastos en este periodo.</div>";
+  const sorted = ms.slice().sort((a, b) => b.fecha.localeCompare(a.fecha) || (b.ts || 0) - (a.ts || 0));
+  $("p-movs").innerHTML = sorted.length ? sorted.map(movLine).join("") : "<div class='empty'>Sin movimientos.</div>";
+  bindMovLines($("p-movs"));
+}
+
+/* ===================== INFORME ===================== */
+function reportId(p) {
+  if (!S.reportIds[p.nombre]) {
+    S.reportIds[p.nombre] = p.inicio.slice(0, 7) + "-" + Math.random().toString(36).slice(2, 8).toUpperCase();
+    save();
+  }
+  return S.reportIds[p.nombre];
+}
+function buildReport(p) {
+  const ms = movsOf(p).slice().sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.ts || 0) - (b.ts || 0));
+  const now = new Date();
+  const L = [];
+  L.push("#INFORME-FINANZAS v1");
+  L.push("ID: " + reportId(p));
+  L.push("PERIODO: " + p.nombre);
+  L.push("INICIO: " + es(p.inicio));
+  L.push("FIN: " + es(finOf(p)));
+  L.push("GENERADO: " + es(iso(now)) + " " + pad(now.getHours()) + ":" + pad(now.getMinutes()));
+  L.push("#TOTALES");
+  GROUPS.forEach((g) => L.push(g + ";" + num(sum(ms, (m) => groupOf(m.cat) === g))));
+  L.push("#CATEGORIAS");
+  CATS.forEach((c) => { const v = sum(ms, (m) => m.cat === c.c); if (v) L.push(c.c + ";" + num(v)); });
+  L.push("#MOVIMIENTOS");
+  L.push("fecha;grupo;categoria;importe;nota");
+  ms.forEach((m) => L.push(es(m.fecha) + ";" + groupOf(m.cat) + ";" + m.cat + ";" + num(m.imp) + ";" + clean(m.nota)));
+  L.push("#FIN");
+  return { text: L.join("\r\n"), n: ms.length };
+}
+async function shareFile(name, text, mime, bom) {
+  const blob = new Blob([(bom ? "\ufeff" : "") + text], { type: mime });
+  const file = new File([blob], name, { type: mime });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: name }); return true; }
+    catch (e) { if (e && e.name === "AbortError") return false; }
+  }
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+  return true;
+}
+$("p-export").addEventListener("click", async () => {
+  const p = S.periodos.find((x) => x.nombre === selPer); if (!p) return;
+  const r = buildReport(p);
+  if (!r.n && !confirm("Este periodo no tiene movimientos. ¿Generar el informe igualmente?")) return;
+  await shareFile("informe_" + p.nombre.replace(/\s+/g, "_") + ".csv", r.text, "text/csv", true);
+});
+$("p-copy").addEventListener("click", async () => {
+  const p = S.periodos.find((x) => x.nombre === selPer); if (!p) return;
+  const t = buildReport(p).text;
+  try { await navigator.clipboard.writeText(t); toast("Informe copiado"); }
+  catch (e) { openSheet("<h4>Copia este texto</h4><textarea rows='14' readonly>" + esc(t) + "</textarea><button class='sec' id='c-x'>Cerrar</button>"); $("c-x").onclick = closeSheet; }
+});
+
+/* ===================== AJUSTES ===================== */
+function renderAj() {
+  $("j-bkinfo").textContent = S.lastBackup
+    ? "Última copia: " + new Date(S.lastBackup).toLocaleString("es-ES") + "."
+    : "Aún no has hecho ninguna copia.";
+  $("j-pers").innerHTML = sortedPeriods().map((p, i) =>
+    "<div class='per'><input data-i='" + i + "' data-k='nombre' value='" + esc(p.nombre) + "'>" +
+    "<input type='date' data-i='" + i + "' data-k='inicio' value='" + p.inicio + "'>" +
+    "<button data-del='" + i + "' aria-label='Borrar periodo'>✕</button></div>").join("");
+  $("j-pers").querySelectorAll("input").forEach((inp) => inp.addEventListener("change", () => {
+    const p = sortedPeriods()[+inp.dataset.i]; const real = S.periodos.find((x) => x === p);
+    const v = inp.value.trim();
+    if (!v) { renderAj(); return; }
+    if (inp.dataset.k === "nombre") {
+      if (S.periodos.some((x) => x !== real && x.nombre === v)) { alert("Ya existe un periodo con ese nombre."); renderAj(); return; }
+      if (S.reportIds[real.nombre]) { S.reportIds[v] = S.reportIds[real.nombre]; delete S.reportIds[real.nombre]; }
+      real.nombre = v;
+    } else {
+      if (S.periodos.some((x) => x !== real && x.inicio === v)) { alert("Ya hay un periodo que empieza ese día."); renderAj(); return; }
+      real.inicio = v;
+    }
+    save(); toast("Periodo actualizado"); render();
+  }));
+  $("j-pers").querySelectorAll("button[data-del]").forEach((b) => b.addEventListener("click", () => {
+    const p = sortedPeriods()[+b.dataset.del];
+    if (S.periodos.length === 1) return alert("Debe quedar al menos un periodo.");
+    if (!confirm("¿Borrar el periodo " + p.nombre + "? Los movimientos no se borran: pasarán al periodo anterior.")) return;
+    S.periodos = S.periodos.filter((x) => x !== p); save(); render();
+  }));
+  const pers = navigator.storage && navigator.storage.persisted ? "comprobando…" : "no disponible";
+  $("j-state").innerHTML = S.movs.length + " movimientos guardados · " + S.periodos.length + " periodos<br>" +
+    "Modo app (pantalla de inicio): " + (isStandalone() ? "sí ✓" : "<b style='color:var(--danger)'>no — ábrela desde el icono de la pantalla de inicio</b>") +
+    "<br>Almacenamiento persistente: <span id='j-pers-st'>" + pers + "</span>";
+  if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then((ok) => { const el = $("j-pers-st"); if (el) el.textContent = ok ? "sí ✓" : "no garantizado"; });
+}
+function isStandalone() { return window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches; }
+
+$("j-addper").addEventListener("click", () => {
+  const ps = sortedPeriods();
+  const inicio = ps.length ? addDays(finOf(ps[ps.length - 1]) || ps[ps.length - 1].inicio, 30) : today();
+  nominaSheet(inicio, false);
+});
+$("j-nomina").addEventListener("click", () => nominaSheet(today(), true));
+function nominaSheet(fecha, withSalary) {
+  openSheet("<h4>" + (withSalary ? "He cobrado la nómina" : "Nuevo periodo") + "</h4>" +
+    "<label>Fecha de cobro (inicio del nuevo periodo)</label><input id='n-fecha' type='date' value='" + fecha + "'>" +
+    "<label>Nombre del nuevo periodo</label><input id='n-nombre' value='" + esc(suggestName(fecha)) + "'>" +
+    (withSalary ? "<label>Importe de la nómina (opcional, se apunta como ingreso)</label><input id='n-imp' inputmode='decimal' placeholder='0,00'>" : "") +
+    "<button class='big' id='n-ok'>Crear periodo</button><button class='sec' id='n-x'>Cancelar</button>");
+  $("n-fecha").addEventListener("change", () => { $("n-nombre").value = suggestName($("n-fecha").value || today()); });
+  $("n-x").onclick = closeSheet;
+  $("n-ok").onclick = () => {
+    const f = $("n-fecha").value, n = $("n-nombre").value.trim();
+    if (!f || !n) return alert("Faltan la fecha o el nombre.");
+    if (S.periodos.some((x) => x.nombre === n)) return alert("Ya existe un periodo llamado " + n + ".");
+    if (S.periodos.some((x) => x.inicio === f)) return alert("Ya hay un periodo que empieza ese día.");
+    const prev = periodOf(addDays(f, -1));
+    S.periodos.push({ nombre: n, inicio: f });
+    if (withSalary) {
+      const imp = $("n-imp") ? parseAmount($("n-imp").value) : 0;
+      if (imp > 0) S.movs.push({ id: uid(), fecha: f, cat: "Nómina", imp, nota: "", ts: Date.now() });
+    }
+    save(); closeSheet(); toast("Periodo " + n + " creado");
+    if (withSalary && prev && prev.nombre !== n) {
+      if (confirm("¿Ir al informe de " + prev.nombre + " para pasarlo al Excel?")) { selPer = prev.nombre; show("v-per"); toast("Pulsa «Generar informe (CSV)»"); return; }
+    }
+    render();
+  };
+}
+
+/* ---- copia de seguridad ---- */
+async function exportBackup() {
+  const name = "finanzas_copia_" + today() + ".json";
+  const prev = S.lastBackup;
+  S.lastBackup = new Date().toISOString();
+  const ok = await shareFile(name, JSON.stringify(S, null, 1), "application/json", false);
+  if (!ok) S.lastBackup = prev;
+  save(); render();
+  if (ok) toast("Copia lista: guárdala en Archivos");
+}
+$("j-export").addEventListener("click", exportBackup);
+$("j-import").addEventListener("click", () => $("j-file").click());
+$("j-file").addEventListener("change", async () => {
+  const f = $("j-file").files[0]; $("j-file").value = "";
+  if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d || !Array.isArray(d.movs) || !Array.isArray(d.periodos)) throw new Error("no es una copia de esta app");
+    if (!confirm("La copia tiene " + d.movs.length + " movimientos y " + d.periodos.length + " periodos.\nSe REEMPLAZARÁN los " + S.movs.length + " movimientos actuales. ¿Continuar?")) return;
+    S = Object.assign(defaults(), d); save(); toast("Copia restaurada"); render();
+  } catch (e) { alert("No se pudo restaurar: " + e.message); }
+});
+
+/* ===================== ARRANQUE ===================== */
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+save();
+show("v-add");
+</script>
+</body>
+</html>
