@@ -1,10 +1,11 @@
 // Guarda la app en el iPhone para que funcione sin conexión.
 // Si cambias index.html, sube el número de versión para que el iPhone descargue la nueva.
-const CACHE = "gastos-v7";
+const CACHE = "gastos-v9";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-180.png", "./icon-512.png"];
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)));
+  // "reload": descarga siempre de internet, no de la caché del navegador (podría guardar la versión vieja).
+  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: "reload" })))));
   self.skipWaiting();
 });
 

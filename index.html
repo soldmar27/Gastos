@@ -41,7 +41,7 @@
 
   /* segmentos */
   .seg { display: flex; background: var(--soft); border-radius: 12px; padding: 3px; gap: 2px; }
-  .seg button { flex: 1; border: 0; background: none; padding: 9px 2px; border-radius: 9px; font-size: 14px; font-weight: 600; color: var(--muted); }
+  .seg button { flex: 1 1 auto; border: 0; background: none; padding: 10px 2px; border-radius: 9px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
   .seg button.on { background: var(--card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.14); }
 
   /* importe */
@@ -131,6 +131,7 @@
 </header>
 
 <main id="main">
+  <div id="upd" class="banner" hidden>✨ <b>Hay una versión nueva de la app.</b> Tus datos no se tocan.<button class="sec" id="upd-b">Actualizar ahora</button></div>
   <!-- ============ AÑADIR ============ -->
   <section id="v-add">
     <div id="bk-banner"></div>
@@ -171,6 +172,13 @@
   <section id="v-aj" hidden>
     <button class="big" id="j-nomina">💶 He cobrado la nómina</button>
     <div class="muted" style="margin:6px 4px">Cierra el periodo actual y abre el siguiente desde la fecha de cobro.</div>
+
+    <h2 id="j-ctas-h">Mis cuentas</h2>
+    <div class="card">
+      <div class="muted" style="margin-bottom:8px">Las cuentas de tu banco, sea cual sea. Al cobrar la nómina, la app te pide el saldo de cada una.</div>
+      <div id="j-ctas"></div>
+      <button class="sec" id="j-addcta">+ Añadir cuenta</button>
+    </div>
 
     <h2>Copia de seguridad</h2>
     <div class="card">
@@ -220,19 +228,25 @@ const CATS = [
   { g: "Necesarios", c: "Gasolina" }, { g: "Necesarios", c: "Mantenimiento coche" },
   { g: "Ocio y disfrute", c: "Bares" }, { g: "Ocio y disfrute", c: "Restaurantes" },
   { g: "Ocio y disfrute", c: "Compras" }, { g: "Ocio y disfrute", c: "Bizum enviado" },
+  { g: "Ocio y disfrute", c: "Retirada de efectivo" },   // tiene su propia pestaña en Añadir («Efectivo»)
   { g: "Inversión", c: "Generali + Robeco" }, { g: "Inversión", c: "Indexa Capital" },
   { g: "Ingresos", c: "Nómina" }, { g: "Ingresos", c: "Otros ingresos" }, { g: "Ingresos", c: "Bizum recibido" },
   { g: "Transferencia", c: "Transferencia" }
 ];
 // Icono de cada categoría (solo para la app). Las categorías nuevas usan el icono de su grupo.
 const ICON = { "Domésticos": "🏠", "Salud": "💊", "Gasolina": "⛽", "Mantenimiento coche": "🔧", "Bares": "🍺", "Restaurantes": "🍽️",
-  "Compras": "🛍️", "Bizum enviado": "📤", "Generali + Robeco": "📈", "Indexa Capital": "📊", "Nómina": "💶", "Otros ingresos": "💰",
+  "Compras": "🛍️", "Bizum enviado": "📤", "Retirada de efectivo": "🏧","Generali + Robeco": "📈", "Indexa Capital": "📊", "Nómina": "💶", "Otros ingresos": "💰",
   "Bizum recibido": "📥", "Transferencia": "🔁" };
 const GICON = { "Necesarios": "📌", "Ocio y disfrute": "🎉", "Inversión": "💹", "Ingresos": "💰", "Transferencia": "🔁" };
-// Deben coincidir con la tabla de cuentas (tblCuentas) del Excel. "corto" es solo lo que se ve en la app.
-const CUENTAS = [
-  { id: "BBVA corriente", corto: "BBVA" },
-  { id: "Trade Republic remunerada", corto: "Trade Republic" }
+// Las cuentas se editan en Ajustes › Mis cuentas y se guardan con los datos (S.cuentas):
+//  id = identificador interno (no cambia nunca), corto = nombre que se ve en la app,
+//  excel = nombre en el informe si es distinto (debe coincidir con tblCuentas del Excel), oculta = ya no se usa.
+// Con estas empieza quien instala la app por primera vez:
+const CUENTAS_INICIO = [{ id: "cta-1", corto: "Cuenta corriente" }, { id: "cta-2", corto: "Cuenta de ahorro" }];
+// Datos y copias de la versión 6 o anterior, que no guardaban las cuentas:
+const CUENTAS_V6 = [
+  { id: "BBVA corriente", corto: "BBVA", excel: "BBVA corriente" },
+  { id: "Trade Republic remunerada", corto: "Trade Republic", excel: "Trade Republic remunerada" }
 ];
 const GROUPS = ["Ingresos", "Necesarios", "Ocio y disfrute", "Inversión", "Transferencia"];
 const GCOL = { "Ingresos": "var(--g-ing)", "Necesarios": "var(--g-nec)", "Ocio y disfrute": "var(--g-oci)", "Inversión": "var(--g-inv)", "Transferencia": "var(--g-tra)" };
@@ -243,8 +257,10 @@ const TIPOS = [
   { k: "gasto", t: "Gasto", g: ["Necesarios", "Ocio y disfrute"] },
   { k: "ing", t: "Ingreso", g: ["Ingresos"] },
   { k: "inv", t: "Inversión", g: ["Inversión"] },
+  { k: "efe", t: "Efectivo", g: ["Ocio y disfrute"] },
   { k: "tra", t: "Transferencia", g: ["Transferencia"] }
 ];
+const EFECTIVO = "Retirada de efectivo";
 const MESES = ["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"];
 const KEY = "finanzas.v1";
 const BACKUP_DAYS = 7;
@@ -252,12 +268,22 @@ const TRANSF = "Transferencia";
 
 /* ===================== DATOS ===================== */
 function defaults() {
-  return { v: 4, periodos: [], movs: [], anclas: [], reportIds: {}, lastBackup: null, lastCuenta: CUENTAS[0].id, lastNominaCuenta: CUENTAS[0].id, extraCats: [] };
+  return { v: 5, periodos: [], movs: [], anclas: [], reportIds: {}, lastBackup: null, lastCuenta: null, lastNominaCuenta: null, extraCats: [],
+    cuentas: CUENTAS_INICIO.map((c) => Object.assign({}, c)) };
+}
+// Completa unos datos guardados (o una copia) que pueden venir de una versión anterior.
+function normaliza(s) {
+  const r = Object.assign(defaults(), s, { v: 5 });
+  if (!Array.isArray(s.cuentas) || !s.cuentas.length) r.cuentas = CUENTAS_V6.map((c) => Object.assign({}, c));
+  // Ninguna cuenta con movimientos o saldos puede quedarse fuera de la lista.
+  const usadas = r.movs.flatMap((m) => [m.cuenta, m.destino]).concat((r.anclas || []).map((a) => a.cuenta));
+  usadas.forEach((id) => { if (id && !r.cuentas.some((c) => c.id === id)) r.cuentas.push({ id, corto: id }); });
+  return r;
 }
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && Array.isArray(s.movs) && Array.isArray(s.periodos)) return Object.assign(defaults(), s);
+    if (s && Array.isArray(s.movs) && Array.isArray(s.periodos)) return normaliza(s);
   } catch (e) {}
   return defaults();
 }
@@ -300,13 +326,23 @@ function eurS(c) { return (c < 0 ? "−" : "") + eur(Math.abs(c)); }
 function allCats() { return CATS.concat((S.extraCats || []).filter((x) => !CATS.some((c) => c.c === x.c))); }
 function groupOf(cat) { const f = allCats().find((x) => x.c === cat); return f ? f.g : "?"; }
 function iconOf(cat) { return ICON[cat] || GICON[groupOf(cat)] || "•"; }
-function tipoOfCat(cat) { const g = groupOf(cat); const t = TIPOS.find((x) => x.g.includes(g)); return t ? t.k : "gasto"; }
+function tipoOfCat(cat) { if (cat === EFECTIVO) return "efe"; const g = groupOf(cat); const t = TIPOS.find((x) => x.g.includes(g)); return t ? t.k : "gasto"; }
 function clean(s) { return String(s || "").replace(/\s*[;\r\n\t]+\s*/g, ", ").trim(); }
 function esc(s) { return String(s).replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch])); }
 function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
 function sum(list, pred) { return list.reduce((t, m) => t + (!pred || pred(m) ? m.imp : 0), 0); }
-function corto(id) { const c = CUENTAS.find((x) => x.id === id); return c ? c.corto : (id || "?"); }
-function otherAccount(id) { const c = CUENTAS.find((x) => x.id !== id); return c ? c.id : ""; }
+function corto(id) { const c = S.cuentas.find((x) => x.id === id); return c ? c.corto : (id || "?"); }
+function nomInforme(id) { const c = S.cuentas.find((x) => x.id === id); return c ? (c.excel || c.corto) : (id || ""); }
+function activas() { return S.cuentas.filter((c) => !c.oculta); }
+function ctaValida(id) { const a = activas(); return a.some((c) => c.id === id) ? id : a[0].id; }
+function otherAccount(id) { const c = activas().find((x) => x.id !== id); return c ? c.id : ""; }
+function usosCuenta(id) { return S.movs.filter((m) => m.cuenta === id || m.destino === id).length + (S.anclas || []).filter((a) => a.cuenta === id).length; }
+// Cuentas que se enseñan en un periodo: las activas y las ocultas que tuvieron algo en él.
+function cuentasDe(p) {
+  const ms = movsOf(p);
+  return S.cuentas.filter((c) => !c.oculta || ms.some((m) => m.cuenta === c.id || m.destino === c.id) ||
+    anclasDe(c.id).some((a) => perName(a.fecha) === p.nombre));
+}
 
 let snackT = null, snackUndo = null;
 function toast(t, undo) {
@@ -435,7 +471,7 @@ function closeSheet() { if (document.activeElement) document.activeElement.blur(
 
 /* ===================== FORMULARIO DE MOVIMIENTO (añadir y editar) ===================== */
 // st = { tipo, cat, cta, dst, fecha, imp (texto), nota }. Devuelve una función que dice si el formulario es válido.
-function catsOfTipo(k) { const t = TIPOS.find((x) => x.k === k); return allCats().filter((c) => t.g.includes(c.g)); }
+function catsOfTipo(k) { const t = TIPOS.find((x) => x.k === k); return allCats().filter((c) => t.g.includes(c.g) && (c.c === EFECTIVO) === (k === "efe")); }
 function buildForm(root, st, opts) {
   root.innerHTML =
     "<div class='seg' data-r='tipo'></div>" +
@@ -454,6 +490,7 @@ function buildForm(root, st, opts) {
     box.querySelectorAll("button").forEach((b) => b.addEventListener("click", () => {
       st.tipo = b.dataset.k;
       if (st.tipo === "tra") st.cat = TRANSF;
+      else if (st.tipo === "efe") st.cat = EFECTIVO;
       else if (!catsOfTipo(st.tipo).some((c) => c.c === st.cat)) st.cat = null;
       paintAll(); changed();
     }));
@@ -461,12 +498,16 @@ function buildForm(root, st, opts) {
   function paintCats() {
     const box = q("cats");
     if (st.tipo === "tra") { box.innerHTML = ""; return; }
+    if (st.tipo === "efe") {
+      box.innerHTML = "<div class='muted' style='margin:10px 4px 0'>🏧 Cuenta como gasto de <b>Ocio y disfrute</b>. Lo que pagues después con ese dinero no lo apuntes, o contaría dos veces.</div>";
+      return;
+    }
     const t = TIPOS.find((x) => x.k === st.tipo);
     let html = "";
     for (const g of t.g) {
       if (t.g.length > 1) html += "<h3>" + esc(g) + "</h3>"; else html += "<div style='height:10px'></div>";
       html += "<div class='chips'>";
-      for (const c of allCats().filter((x) => x.g === g)) {
+      for (const c of catsOfTipo(st.tipo).filter((x) => x.g === g)) {
         const on = c.c === st.cat;
         html += "<button type='button' class='cc" + (on ? " on" : "") + "' data-c='" + esc(c.c) + "' style='" + (on ? "background:" + GCOL[g] : "border-color:transparent") + "'>" +
           "<span class='e'>" + iconOf(c.c) + "</span>" + esc(c.c) + "</button>";
@@ -479,15 +520,15 @@ function buildForm(root, st, opts) {
     box.querySelectorAll(".cc.add").forEach((b) => b.addEventListener("click", () => newCatSheet(b.dataset.g, (name) => { st.cat = name; })));
   }
   function accts(cls, current, exclude, onPick) {
-    return "<div class='accts " + cls + "'>" + CUENTAS.filter((c) => c.id !== exclude).map((c) =>
+    return "<div class='accts " + cls + "'>" + S.cuentas.filter((c) => c.id !== exclude && (!c.oculta || c.id === current)).map((c) =>
       "<button type='button' class='ac" + (c.id === current ? " on" : "") + "' data-a='" + esc(c.id) + "'>" + esc(c.corto) + "</button>").join("") + "</div>";
   }
   function paintCta() {
     const box = q("cta"), isT = st.tipo === "tra";
-    if (!st.cta) st.cta = CUENTAS[0].id;
+    if (!st.cta) st.cta = ctaValida(null);
     if (isT && (!st.dst || st.dst === st.cta)) st.dst = otherAccount(st.cta);
-    box.innerHTML = "<label>" + (isT ? "Desde la cuenta" : (st.tipo === "ing" ? "Entra en la cuenta" : "Se paga con")) + "</label>" + accts("a1", st.cta) +
-      (isT ? "<label>Hacia la cuenta</label>" + accts("a2", st.dst, st.cta) : "");
+    box.innerHTML = "<label>" + (isT ? "Desde la cuenta" : (st.tipo === "ing" ? "Entra en la cuenta" : st.tipo === "efe" ? "Se saca de la cuenta" : "Se paga con")) + "</label>" + accts("a1", st.cta) +
+      (isT ? "<label>Hacia la cuenta</label>" + (st.dst ? accts("a2", st.dst, st.cta) : "<div class='muted'>Solo tienes una cuenta. Añade otra en Ajustes › Mis cuentas.</div>") : "");
     box.querySelectorAll(".a1 .ac").forEach((b) => b.addEventListener("click", () => { st.cta = b.dataset.a; if (st.dst === st.cta) st.dst = otherAccount(st.cta); paintCta(); changed(); }));
     box.querySelectorAll(".a2 .ac").forEach((b) => b.addEventListener("click", () => { st.dst = b.dataset.a; paintCta(); changed(); }));
   }
@@ -525,12 +566,14 @@ function newCatSheet(g, onCreated) {
 
 /* ===================== AÑADIR ===================== */
 function freshAdd(keepTipo) {
-  return { tipo: keepTipo || "gasto", cat: null, cta: S.lastCuenta || CUENTAS[0].id, dst: null, fecha: today(), imp: "", nota: "" };
+  return { tipo: keepTipo || "gasto", cat: null, cta: ctaValida(S.lastCuenta), dst: null, fecha: today(), imp: "", nota: "" };
 }
 let addSt = freshAdd();
 let addValid = () => false;
 function renderAdd() {
   if (!addSt.fecha) addSt.fecha = today();
+  addSt.cta = ctaValida(addSt.cta);   // por si se ha quitado u ocultado en Ajustes
+  if (addSt.dst && !activas().some((c) => c.id === addSt.dst)) addSt.dst = null;
   addValid = buildForm($("a-form"), addSt, { allowAdd: true, onChange: () => { $("a-save").disabled = !addValid(); } });
   $("a-save").disabled = !addValid();
   renderQuickSummary();
@@ -540,8 +583,10 @@ function renderAdd() {
   // avisos
   const days = S.lastBackup ? Math.floor((Date.now() - new Date(S.lastBackup).getTime()) / 86400000) : null;
   if (!S.periodos.length) {
-    $("bk-banner").innerHTML = "<div class='banner'>👋 Aún no has empezado. El día que cobres la nómina de diciembre, pulsa " +
-      "<b>He cobrado la nómina</b>: se creará el periodo «Enero 2027» con esa fecha y podrás apuntar la nómina.<button class='sec' id='bk-start'>He cobrado la nómina</button></div>";
+    $("bk-banner").innerHTML = "<div class='banner'>👋 Aún no has empezado.<br><b>1.</b> Revisa tus cuentas: " + activas().map((c) => esc(c.corto)).join(", ") + "." +
+      "<button class='sec' id='bk-ctas'>Editar mis cuentas</button><div style='margin-top:12px'><b>2.</b> El día que cobres, pulsa " +
+      "<b>He cobrado la nómina</b>: se creará el periodo «" + esc(suggestName(today())) + "» (puedes cambiarle el nombre) y podrás apuntar la nómina.</div><button class='sec' id='bk-start'>He cobrado la nómina</button></div>";
+    $("bk-ctas").addEventListener("click", () => { show("v-aj"); $("j-ctas-h").scrollIntoView(); });
     $("bk-start").addEventListener("click", () => nominaSheet(today(), true));
   } else if (S.movs.length && (days === null || days >= BACKUP_DAYS)) {
     $("bk-banner").innerHTML = "<div class='banner'>⚠️ " + (days === null ? "Aún no has hecho ninguna copia de seguridad." : "Tu última copia es de hace " + days + " días.") +
@@ -556,9 +601,10 @@ function renderQuickSummary() {
   const t = totals(movsOf(cur)), fin = finOf(cur);
   const gasto = t["Necesarios"] + t["Ocio y disfrute"];
   const left = fin ? diffDays(today(), fin) + 1 : null;
+  // El % es sobre todo lo ingresado en el periodo (igual que en Periodo); la barra se llena al llegar al máximo del grupo.
   const mini = (g, lbl) => {
     const lim = t["Ingresos"] * OBJETIVOS[g], use = lim ? t[g] / lim : 0;
-    return "<div><small>" + lbl + " · " + (t["Ingresos"] ? Math.round(use * 100) + " %" : eur0(t[g])) + "</small><div class='bar'><i style='width:" +
+    return "<div><small>" + lbl + "</small><small>" + (t["Ingresos"] ? "<b style='color:var(--text)'>" + pctTxt(t[g] / t["Ingresos"]) + "</b> de " + Math.round(OBJETIVOS[g] * 100) + " %" : eur0(t[g])) + "</small><div class='bar'><i style='width:" +
       Math.min(100, Math.round(use * 100)) + "%;background:" + (use > 1 ? "var(--danger)" : GCOL[g]) + "'></i></div></div>";
   };
   $("a-sum").innerHTML = "<button class='card sum' id='a-sum-b'><div class='top'><span class='muted'>Gastado en " + esc(cur.nombre) + "</span>" +
@@ -566,7 +612,7 @@ function renderQuickSummary() {
     "<div class='top'><b>" + eur(gasto) + "</b><span class='muted'>" + (t["Ingresos"] ? "de " + eur0(t["Ingresos"]) + " ingresados" : "aún sin ingresos") + "</span></div>" +
     "<div class='gb'>" + mini("Necesarios", "Necesarios") + mini("Ocio y disfrute", "Ocio") + mini("Inversión", "Inversión") + "</div>" +
     (() => {
-      const cs = CUENTAS.map((c) => { const r = resumenCuenta(cur, c.id); return r ? esc(c.corto) + " <b>" + eurS(r.app) + "</b>" : null; }).filter(Boolean);
+      const cs = activas().map((c) => { const r = resumenCuenta(cur, c.id); return r ? esc(c.corto) + " <b>" + eurS(r.app) + "</b>" : null; }).filter(Boolean);
       return cs.length ? "<div class='muted' style='margin-top:10px'>Según la app: " + cs.join(" · ") + "</div>" : "";
     })() + "</button>";
   $("a-sum-b").addEventListener("click", () => show("v-per"));
@@ -579,7 +625,7 @@ $("a-save").addEventListener("click", () => {
   S.movs.push(m); S.lastCuenta = st.cta; save();
   if (document.activeElement) document.activeElement.blur();
   toast("✓ " + eur(imp) + " · " + (isT ? corto(m.cuenta) + " → " + corto(m.destino) : m.cat), () => { S.movs = S.movs.filter((x) => x.id !== m.id); save(); render(); toast("Deshecho"); });
-  addSt = freshAdd(st.tipo === "tra" ? "gasto" : st.tipo);
+  addSt = freshAdd(["tra", "efe"].includes(st.tipo) ? "gasto" : st.tipo);
   render();
 });
 
@@ -609,7 +655,7 @@ function deleteMov(id) {
 }
 function editMov(id) {
   const m = S.movs.find((x) => x.id === id); if (!m) return;
-  const st = { tipo: tipoOfCat(m.cat), cat: m.cat, cta: m.cuenta || CUENTAS[0].id, dst: m.destino || "", fecha: m.fecha, imp: num(m.imp), nota: m.nota || "" };
+  const st = { tipo: tipoOfCat(m.cat), cat: m.cat, cta: m.cuenta || ctaValida(null), dst: m.destino || "", fecha: m.fecha, imp: num(m.imp), nota: m.nota || "" };
   openSheet("Editar", "<div id='e-form'></div>" +
     "<button class='big' id='e-save'>Guardar cambios</button>" +
     "<button class='sec danger' id='e-del'>🗑️ Eliminar movimiento</button>" +
@@ -696,7 +742,7 @@ function renderPer() {
 // Tarjetas «Cuentas» y «Diferencias con el banco» del periodo elegido.
 function renderCtas(p, enCurso) {
   let html = "", dif = [];
-  CUENTAS.forEach((c) => {
+  cuentasDe(p).forEach((c) => {
     const r = resumenCuenta(p, c.id);
     html += "<div class='grp'><div class='r'><b>" + esc(c.corto) + "</b><b>" + (r ? eurS(r.app) : "—") + "</b></div>";
     if (!r) {
@@ -732,7 +778,7 @@ function comprobarSheet() {
   openSheet("Comprobar con el banco",
     "<div class='muted'>Abre la app del banco y escribe el saldo que ves <b>ahora mismo</b> (deja en blanco la cuenta que no quieras comprobar). " +
     "Antes, apunta aquí todo lo que ya aparezca en el banco.</div>" +
-    CUENTAS.map((c) => { const r = resumenCuenta(cur, c.id);
+    activas().map((c) => { const r = resumenCuenta(cur, c.id);
       return "<label>Saldo en " + esc(c.corto) + (r ? " <span style='float:right'>app: " + eurS(r.app) + "</span>" : " (aún sin saldo de partida)") + "</label>" +
         "<input data-cta='" + esc(c.id) + "' inputmode='decimal' placeholder='0,00'>"; }).join("") +
     "<button class='big' id='k-ok'>Comparar</button><button class='sec' id='k-x'>Cancelar</button>");
@@ -778,18 +824,18 @@ function buildReport(p) {
   allCats().forEach((c) => { const v = sum(ms, (m) => m.cat === c.c); if (v) L.push(c.c + ";" + num(v)); });
   const nuevas = (S.extraCats || []).filter((x) => ms.some((m) => m.cat === x.c));
   if (nuevas.length) { L.push("#CATEGORIAS-NUEVAS"); nuevas.forEach((x) => L.push(x.c + ";" + x.g)); }
-  const sal = CUENTAS.map((c) => ({ c, r: resumenCuenta(p, c.id) })).filter((x) => x.r);
+  const sal = cuentasDe(p).map((c) => ({ c, r: resumenCuenta(p, c.id) })).filter((x) => x.r);
   if (sal.length) {
     L.push("#SALDOS");
     L.push("cuenta;saldo_partida;fecha_partida;saldo_app;saldo_real_fin;diferencia");
     sal.forEach(({ c, r }) => { const rf = r.realFin;
-      L.push(c.id + ";" + (r.start.saldo / 100).toFixed(2).replace(".", ",") + ";" + es(r.start.fecha) + ";" + (r.app / 100).toFixed(2).replace(".", ",") + ";" +
+      L.push(nomInforme(c.id) + ";" + (r.start.saldo / 100).toFixed(2).replace(".", ",") + ";" + es(r.start.fecha) + ";" + (r.app / 100).toFixed(2).replace(".", ",") + ";" +
         (rf === null ? "" : (rf / 100).toFixed(2).replace(".", ",")) + ";" + (r.dif === null ? "" : (r.dif / 100).toFixed(2).replace(".", ","))); });
   }
   L.push("#MOVIMIENTOS");
   L.push("fecha;grupo;categoria;importe;cuenta;cuenta_destino;nota");
-  ms.forEach((m) => L.push(es(m.fecha) + ";" + groupOf(m.cat) + ";" + m.cat + ";" + num(m.imp) + ";" + (m.cuenta || "") + ";" +
-    (groupOf(m.cat) === TRANSF ? (m.destino || "") : "") + ";" + clean(m.nota)));
+  ms.forEach((m) => L.push(es(m.fecha) + ";" + groupOf(m.cat) + ";" + m.cat + ";" + num(m.imp) + ";" + nomInforme(m.cuenta) + ";" +
+    (groupOf(m.cat) === TRANSF ? nomInforme(m.destino) : "") + ";" + clean(m.nota)));
   L.push("#FIN");
   return { text: L.join("\r\n"), n: ms.length };
 }
@@ -823,6 +869,9 @@ function renderAj() {
   $("j-bkinfo").textContent = S.lastBackup
     ? "Última copia: " + new Date(S.lastBackup).toLocaleString("es-ES") + "."
     : "Aún no has hecho ninguna copia.";
+  $("j-ctas").innerHTML = S.cuentas.map((c) => "<div class='line' style='align-items:center'><span>" + esc(c.corto) + (c.oculta ? " <span class='muted'>· oculta</span>" : "") + "</span>" +
+    "<button class='sec' style='width:auto;margin:0;padding:6px 12px' data-cta='" + esc(c.id) + "'>Editar</button></div>").join("");
+  $("j-ctas").querySelectorAll("button").forEach((b) => b.addEventListener("click", () => cuentaSheet(b.dataset.cta)));
   $("j-pers").innerHTML = sortedPeriods().map((p, i) =>
     "<div class='per'><input data-i='" + i + "' data-k='nombre' value='" + esc(p.nombre) + "'>" +
     "<input type='date' data-i='" + i + "' data-k='inicio' value='" + p.inicio + "'>" +
@@ -859,10 +908,47 @@ function renderAj() {
   const pers = navigator.storage && navigator.storage.persisted ? "comprobando…" : "no disponible";
   $("j-state").innerHTML = S.movs.length + " movimientos guardados · " + S.periodos.length + " periodos<br>" +
     "Modo app (pantalla de inicio): " + (isStandalone() ? "sí ✓" : "<b style='color:var(--danger)'>no — ábrela desde el icono de la pantalla de inicio</b>") +
-    "<br>Almacenamiento persistente: <span id='j-pers-st'>" + pers + "</span><br>Versión de la app: 6";
+    "<br>Almacenamiento persistente: <span id='j-pers-st'>" + pers + "</span><br>Versión de la app: 8";
   if (navigator.storage && navigator.storage.persisted) navigator.storage.persisted().then((ok) => { const el = $("j-pers-st"); if (el) el.textContent = ok ? "sí ✓" : "no garantizado"; });
 }
 function isStandalone() { return window.navigator.standalone === true || window.matchMedia("(display-mode: standalone)").matches; }
+
+/* ---- cuentas ---- */
+$("j-addcta").addEventListener("click", () => cuentaSheet(null));
+// Crear (id = null) o editar una cuenta. Los movimientos guardan el id, así que cambiar el nombre no los afecta.
+function cuentaSheet(id) {
+  const c = id ? S.cuentas.find((x) => x.id === id) : null;
+  if (id && !c) return;
+  const usos = c ? usosCuenta(id) : 0;
+  openSheet(c ? "Editar cuenta" : "Nueva cuenta",
+    "<label>Nombre</label><input id='q-name' maxlength='30' autocomplete='off' placeholder='p. ej. Santander ahorro' value='" + esc(c ? c.corto : "") + "'>" +
+    "<label>Nombre en el Excel (opcional)</label><input id='q-excel' maxlength='40' autocomplete='off' placeholder='Igual que el nombre' value='" + esc(c && c.excel || "") + "'>" +
+    "<div class='muted' style='margin-top:8px'>Solo si pasas los datos al Excel: tiene que ser idéntico al de su lista de cuentas (hoja Config).</div>" +
+    "<button class='big' id='q-ok'>" + (c ? "Guardar cambios" : "Añadir cuenta") + "</button>" +
+    (c && (usos || c.oculta) ? "<button class='sec' id='q-hide'>" + (c.oculta ? "Volver a usar esta cuenta" : "Ocultar (ya no la uso)") + "</button>" : "") +
+    (c && !usos ? "<button class='sec danger' id='q-del'>🗑️ Eliminar cuenta</button>" : "") +
+    "<button class='sec' id='q-x'>Cancelar</button>" +
+    (usos ? "<div class='muted' style='margin:8px 4px'>Tiene movimientos o saldos guardados, por eso no se puede eliminar. Si la ocultas, deja de aparecer al añadir y al cobrar la nómina, y su historial se conserva.</div>" : ""));
+  const ultima = () => { if (!c.oculta && activas().length === 1) { alert("Debe quedar al menos una cuenta en uso."); return true; } return false; };
+  $("q-x").onclick = closeSheet;
+  $("q-ok").onclick = () => {
+    const name = clean($("q-name").value), excel = clean($("q-excel").value);
+    if (!name) return alert("Escribe un nombre.");
+    const low = (s) => s.toLowerCase(), otras = S.cuentas.filter((x) => x !== c);
+    if (otras.some((x) => low(x.corto) === low(name))) return alert("Ya tienes una cuenta con ese nombre.");
+    if (otras.some((x) => low(x.excel || x.corto) === low(excel || name))) return alert("Otra cuenta ya usa ese nombre en el Excel.");
+    if (c) { c.corto = name; c.excel = excel; } else S.cuentas.push({ id: uid(), corto: name, excel });
+    save(); closeSheet(); toast(c ? "Cuenta actualizada" : "Cuenta añadida");
+  };
+  if ($("q-hide")) $("q-hide").onclick = () => {
+    if (ultima()) return;
+    c.oculta = !c.oculta; save(); closeSheet(); toast(c.oculta ? "Cuenta oculta" : "Cuenta visible de nuevo");
+  };
+  if ($("q-del")) $("q-del").onclick = () => {
+    if (ultima() || !confirm("¿Eliminar la cuenta «" + c.corto + "»?")) return;
+    S.cuentas = S.cuentas.filter((x) => x !== c); save(); closeSheet(); toast("Cuenta eliminada");
+  };
+}
 
 $("j-addper").addEventListener("click", () => {
   const ps = sortedPeriods();
@@ -875,12 +961,12 @@ function nominaSheet(fecha, withSalary) {
     "<label>Fecha de cobro (inicio del nuevo periodo)</label><input id='n-fecha' type='date' value='" + fecha + "'>" +
     "<label>Nombre del nuevo periodo</label><input id='n-nombre' value='" + esc(suggestName(fecha)) + "'>" +
     (withSalary ? "<label>Importe de la nómina (opcional, se apunta como ingreso)</label><input id='n-imp' inputmode='decimal' placeholder='0,00'>" +
-      "<label>Cuenta donde la cobras</label><select id='n-cta'>" + CUENTAS.map((c) => "<option value='" + esc(c.id) + "'" +
-      (c.id === (S.lastNominaCuenta || CUENTAS[0].id) ? " selected" : "") + ">" + esc(c.corto) + "</option>").join("") + "</select>" +
+      "<label>Cuenta donde la cobras</label><select id='n-cta'>" + activas().map((c) => "<option value='" + esc(c.id) + "'" +
+      (c.id === ctaValida(S.lastNominaCuenta) ? " selected" : "") + ">" + esc(c.corto) + "</option>").join("") + "</select>" +
       "<h3 style='margin-top:22px'>Saldo real de las cuentas</h3>" +
       "<div class='muted'>Escribe lo que ves ahora en la app de cada banco, <b>con la nómina ya dentro</b>. Será el punto de partida del nuevo periodo, " +
       "y la app lo compara con lo que tenías apuntado para avisarte si se te olvidó algo.</div>" +
-      CUENTAS.map((c) => "<label>Saldo ahora en " + esc(c.corto) + "</label><input data-sal='" + esc(c.id) + "' inputmode='decimal' placeholder='0,00 (opcional)'>").join("") : "") +
+      activas().map((c) => "<label>Saldo ahora en " + esc(c.corto) + "</label><input data-sal='" + esc(c.id) + "' inputmode='decimal' placeholder='0,00 (opcional)'>").join("") : "") +
     "<button class='big' id='n-ok'>Crear periodo</button><button class='sec' id='n-x'>Cancelar</button>");
   $("n-fecha").addEventListener("change", () => { $("n-nombre").value = suggestName($("n-fecha").value || today()); });
   $("n-x").onclick = closeSheet;
@@ -939,13 +1025,26 @@ $("j-file").addEventListener("change", async () => {
     const d = JSON.parse(await f.text());
     if (!d || !Array.isArray(d.movs) || !Array.isArray(d.periodos)) throw new Error("no es una copia de esta app");
     if (!confirm("La copia tiene " + d.movs.length + " movimientos y " + d.periodos.length + " periodos.\nSe REEMPLAZARÁN los " + S.movs.length + " movimientos actuales. ¿Continuar?")) return;
-    S = Object.assign(defaults(), d); save(); toast("Copia restaurada"); render();
+    S = normaliza(d); addSt = freshAdd(); save(); toast("Copia restaurada"); render();
   } catch (e) { alert("No se pudo restaurar: " + e.message); }
 });
 
 /* ===================== ARRANQUE ===================== */
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+// Versión nueva: sw.js la descarga en segundo plano y toma el control; entonces se avisa, y al recargar ya se ve.
+if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+  const sw = navigator.serviceWorker;
+  let instalada = !!sw.controller;   // la primera instalación no es una actualización
+  sw.addEventListener("controllerchange", () => {
+    if (instalada) { $("upd").hidden = false; window.scrollTo(0, 0); }
+    instalada = true;
+  });
+  $("upd-b").addEventListener("click", () => location.reload());
+  sw.register("sw.js", { updateViaCache: "none" }).then((reg) => {
+    // El iPhone puede dejar la app abierta días: se busca versión nueva cada vez que vuelves a ella.
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) reg.update().catch(() => {}); });
+  }).catch(() => {});
+}
 save();
 show("v-add");
 </script>
